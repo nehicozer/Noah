@@ -1,5 +1,5 @@
 :root{
-  /* Marinho. Cores por papel: fundo e texto de cada parte (a opção Chat fica em paletas.js) */
+  /* Marinho. Cores por papel: fundo e texto de cada parte */
   --abre:#07163a;--abre-t:#e6eaf2;--esq:#e6eaf2;--dir:#8fb4ff;--dir-claro:#3f73d9;--dir-cor:#ffffff;--play:#e6eaf2;--play-t:#07163a;--titulo:#07163a;--tela:#07163a;--tela-t:#e6eaf2;--atlas:#8fb4ff;--atlas-t:#07163a;--luz:#07163a;--luz-t:#e6eaf2;--carta:#e6eaf2;--carta-t:#07163a;--prox:#07163a;--prox-t:#e6eaf2;--op:#e6eaf2;--op-t:#07163a;--bot:#8fb4ff;--bot-t:#07163a;
   --caixa:var(--luz);--caixa-t:var(--luz-t);--campo:#f6f8fc;--campo-t:#101018;--campo-b:#101018;
   --fonte:"Noah Texto","Segoe UI",system-ui,sans-serif;--trilho:cubic-bezier(.2,.9,.2,1)}
@@ -19,7 +19,7 @@ img,canvas{display:block;max-width:100%}
 button,textarea{font:inherit;color:inherit}
 svg{fill:currentColor}
 :focus-visible{outline:3px solid currentColor;outline-offset:3px}
-.pular{position:absolute;left:-999px;width:1px;height:1px;overflow:clip}.pular:focus{left:0;width:auto;height:auto;background:#fff;padding:10px;z-index:9;color:var(--abre);font-weight:700}
+.pular{position:absolute;left:-999px}.pular:focus{left:90px;top:14px;background:#fff;padding:10px;z-index:9}
 .faixa,header{width:min(1320px,100%);margin-inline:auto;padding-inline:clamp(16px,3.4vw,44px)}
 
 /* Topo e abas. No celular as abas descem para o pé da tela, perto do polegar */
@@ -34,7 +34,7 @@ header{position:sticky;top:0;z-index:5;width:100%;height:76px;display:flex;align
 .simbolo{display:grid;place-items:center;height:48px;width:44px}.simbolo svg{height:40px;--esq:var(--texto);--dir:var(--dir-topo);overflow:visible}
 .simbolo use{transition:transform .5s var(--trilho)}
 .simbolo:hover use:first-child{transform:translate(-9px,-9px)}.simbolo:hover use:last-child{transform:translate(9px,9px)}
-header nav{position:relative;display:flex;margin-left:auto}.provar{order:9}
+header nav{position:relative;display:flex;margin-left:auto}
 header nav a{position:relative;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;font-weight:600;text-decoration:none;transition:color .25s}
 header nav svg{display:none;width:24px;height:24px}
 header nav a:hover{text-decoration:underline}
@@ -53,7 +53,7 @@ header nav [aria-current]{color:var(--guia-t)}
 .atlas .botao{--f:var(--luz);--ft:var(--luz-t)}
 .acoes{display:flex;flex-wrap:wrap;gap:14px 18px;margin:26px 0 0}
 
-.alto{display:grid;place-items:center;flex:none;width:48px;height:48px;padding:0;border:0;background:none;cursor:pointer;position:relative}.alto svg{width:24px;height:24px;transition:transform .2s}.alto:hover svg{transform:scale(1.1)}
+.alto{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer}.alto svg{width:24px;height:24px}
 .alto[aria-pressed=true] .corte,.alto[aria-pressed=false] .onda{display:none}
 
 /* Vistas: uma por aba */
@@ -126,7 +126,7 @@ h1 span{display:block}
 /* Pilha de telas: a escolhida vem para a frente */
 .mostra{display:grid;justify-items:center;gap:22px}
 .pilha{--rx:0;--ry:0;display:grid;width:min(1000px,86%,104vh);margin-top:clamp(60px,7vw,96px);perspective:1500px;touch-action:pan-y}
-.pilha figure{--c:#1a2130;--k:0;grid-area:1/1;aspect-ratio:16/9.200;transform:translate3d(calc(var(--k)*8% - 4%),calc(var(--k)*-11%),calc(var(--k)*-90px)) rotateX(calc(4deg + var(--ry)*-7deg)) rotateY(calc(-9deg + var(--rx)*11deg));z-index:calc(3 - var(--k));transition:transform .6s var(--trilho);box-shadow:var(--lateral),20px 34px 50px #0005;cursor:pointer}
+.pilha figure{--c:#1a2130;--k:0;grid-area:1/1;aspect-ratio:16/9.200;transform:translate3d(calc(var(--k)*8% - 4%),calc(var(--k)*-11%),calc(var(--k)*-90px)) rotateX(calc(4deg + var(--ry)*-7deg)) rotateY(calc(-9deg + var(--rx)*11deg));z-index:calc(9 + var(--z,0));transition:transform .6s var(--trilho);box-shadow:var(--lateral),20px 34px 50px #0005;cursor:pointer}
 .pilha figure::after{content:"";position:absolute;inset:0;background:#060a14;opacity:calc(var(--k)*.17);transition:opacity .5s}
 .pilha img{width:100%;height:100%;object-fit:cover;object-position:0 0;user-select:none}
 .escolha{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
@@ -269,12 +269,6 @@ footer p{margin:0;font-size:14px}
 
 @media(max-width:700px){.pilha figure{aspect-ratio:1000/740}.atlas .pilha figure{aspect-ratio:1000/907}}
 
-/* Troca de cores: temporária, sai junto com paletas.js */
-.provar{display:flex;gap:4px}
-.provar button{display:grid;gap:3px;min-height:44px;padding:4px 8px;border:2px solid transparent;background:none;font-weight:600;font-size:12px;line-height:1.2;cursor:pointer}
-.provar [aria-pressed=true]{border-color:currentColor}
-.provar i{display:flex;height:14px;min-width:48px;outline:1px solid #8886}.provar i b{flex:1}
-
 /* topo que some ao descer */
 header{transition:top .22s cubic-bezier(.2,.7,.2,1),background-color .3s,color .3s}
 .desceu header{top:-80px}
@@ -337,3 +331,7 @@ header{transition:top .22s cubic-bezier(.2,.7,.2,1),background-color .3s,color .
   .segredo{padding-bottom:110px}.segredo h2{font-size:min(9cqw,60px)}.segredo p{font-size:15px;margin:6px 0;max-width:none}.folha{--y:calc(38cqh - 100*var(--u))}
   header nav{padding-block:2px}header nav a{min-height:50px}.guia{top:2px;height:50px}.segurar .botao{bottom:66px;min-height:44px}
 }
+
+/* a quarta tela da pilha espera invisível, já carregada */
+.pilha figure.fundo{opacity:0}.pilha figure{transition:transform .6s var(--trilho),opacity .4s}
+@media(max-width:480px){.escolha{gap:6px}.escolha button{padding:6px 13px}}

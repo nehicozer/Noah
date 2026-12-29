@@ -207,7 +207,8 @@ for (const mostra of document.querySelectorAll('.mostra')) {
   let frente = 0, inicio = null, espera = 0;
   const usar = n => {
     frente = (n + telas.length) % telas.length;
-    telas.forEach((f, i) => f.style.setProperty('--k', (i - frente + telas.length) % telas.length));
+    // só as quatro da frente existem na página: as outras nem são baixadas até chegar a vez delas
+    telas.forEach((f, i) => { const k = (i - frente + telas.length) % telas.length; f.style.setProperty('--k', Math.min(k, 3)); f.style.setProperty('--z', -k); f.hidden = k > 3; f.classList.toggle('fundo', k > 2); });
     [...escolha.children].forEach((b, i) => b.setAttribute('aria-pressed', i === frente));
     legenda.textContent = telas[frente].dataset.texto;
   };
@@ -217,7 +218,7 @@ for (const mostra of document.querySelectorAll('.mostra')) {
   legenda.setAttribute('aria-live', 'off');
   mostra.addEventListener('pointerdown', () => { espera = performance.now() + 12000; legenda.removeAttribute('aria-live'); });
   mostra.addEventListener('focusin', () => { espera = performance.now() + 12000; legenda.removeAttribute('aria-live'); });
-  setInterval(() => { if (!quieto() && performance.now() > espera && visivel(pilha) && !pilha.querySelector('.espera')) usar(frente + 1); }, 3400);
+  setInterval(() => { if (!quieto() && performance.now() > espera && visivel(pilha) && !pilha.querySelector('.espera:not([hidden])')) usar(frente + 1); }, 3400);
   pilha.onpointerdown = e => { inicio = e.clientX; };
   pilha.onpointerup = e => {
     if (inicio === null) return; som('toque');
@@ -388,7 +389,7 @@ carga.fim.then(async () => {
   if (!trocando) portas.hidden = true;
   // com a página aberta e a internet livre, adianta as telas das outras abas
   const rede = navigator.connection;
-  if (!rede?.saveData && !/2g|3g/.test(rede?.effectiveType || '')) (self.requestIdleCallback || setTimeout)(() => { for (const f of document.querySelectorAll('.pilha source,.pilha img')) if (f.tagName === 'IMG' && !f.complete) new Image().src = f.closest('picture').querySelector('source') && innerWidth <= 700 ? f.closest('picture').querySelector('source').srcset : f.src; });
+  if (!rede?.saveData && !/2g|3g/.test(rede?.effectiveType || '')) (self.requestIdleCallback || setTimeout)(() => { for (const f of document.querySelectorAll('.pilha source,.pilha img')) if (f.tagName === 'IMG' && !f.complete && !f.closest('[hidden]:is(figure)')) new Image().src = f.closest('picture').querySelector('source') && innerWidth <= 700 ? f.closest('picture').querySelector('source').srcset : f.src; });
 });
 }
 

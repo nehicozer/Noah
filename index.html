@@ -3,28 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Noah</meta>
-<meta name="description" content="A Noah cria programas para o seu computador. Experimente os protótipos na página, baixe de graça e diga o que mudar.">
+<title>Noah Hub</title>
+<meta name="claude:search" content="Noah Hub, site da startup Noah: um portfólio de programas para computador dividido em abas: Início, Noah Play, Atlas IA, Opinião e Sobre. O símbolo N em três dimensões reage ao toque e se abre entre uma aba e outra. Traz uma biblioteca de jogos para experimentar, um roteador de inteligências artificiais, telas reais, downloads gratuitos e um formulário de opinião.">
+<meta name="description" content="O Noah Hub reúne programas para o seu computador. Experimente na página, baixe de graça e diga o que mudar.">
 <meta name="theme-color" content="#07163a">
-<meta name="color-scheme" content="light">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Noah">
-<meta property="og:title" content="Noah">
-<meta property="og:description" content="Programas que dão vontade de abrir. Teste os protótipos na página, baixe de graça e diga o que mudar.">
-<meta property="og:image" content="https://nehicozer.github.io/Noah/img/compartilhar.png">
-<meta property="og:image:alt" content="Símbolo do Noah">
+<meta property="og:title" content="Noah Hub">
+<meta property="og:description" content="Programas para o seu computador. Experimente na página, baixe de graça e diga o que mudar.">
 <meta property="og:url" content="https://nehicozer.github.io/Noah/">
+<meta property="og:image" content="https://nehicozer.github.io/Noah/img/compartilhar.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Noah">
-<meta name="twitter:description" content="Programas que dão vontade de abrir. Teste os protótipos na página, baixe de graça e diga o que mudar.">
-<meta name="twitter:image" content="https://nehicozer.github.io/Noah/img/compartilhar.png">
 <link rel="canonical" href="https://nehicozer.github.io/Noah/">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Noah","url":"https://nehicozer.github.io/Noah/","description":"A Noah cria programas para o seu computador. Experimente os protótipos na página, baixe de graça e diga o que mudar.","inLanguage":"pt-BR"}</script>
-<!-- Melhorias de acessibilidade -->
-<meta name="robots" content="index, follow">
-<link rel="preload" href="fonte/noah-texto.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 /* Carregamento: vem embutido para aparecer antes de qualquer arquivo. As mesmas portas servem na troca de abas */
 :root{--abre:#07163a;--esq:#e6eaf2;--dir:#8fb4ff}
@@ -49,9 +40,6 @@ body{margin:0;background:var(--abre)}
 <noscript><style>.portas{display:none}</style></noscript>
 </head>
 <body>
-<!-- Pulo de navegação -->
-<a class="pular" href="#inicio" aria-label="Pular para o conteúdo principal">Pular conteúdo</a>
-
 <!-- Símbolo da marca: para trocar o logo, mude só estes dois desenhos. O nome fica em MARCA, no início de site.js. -->
 <svg hidden><symbol id="n-esq" viewBox="0 0 160 200"><path fill="var(--esq)" d="M0 0 92 92H74A22 22 0 0 0 52 114V148L0 200Z"/></symbol><symbol id="n-dir" viewBox="0 0 160 200"><path fill="var(--dir)" d="M160 200 68 108H86A22 22 0 0 0 108 86V52L160 0Z"/></symbol></svg>
 <div class="portas carregando" role="status" aria-label="Carregando"><div class="porta dir"><svg class="meia vazia" viewBox="0 0 160 200"><use href="#n-dir"/></svg><svg class="meia cheia" viewBox="0 0 160 200"><use href="#n-dir"/></svg></div><div class="porta esq"><svg class="meia vazia" viewBox="0 0 160 200"><use href="#n-esq"/></svg><svg class="meia cheia" viewBox="0 0 160 200"><use href="#n-esq"/></svg></div></div>
@@ -59,8 +47,6 @@ body{margin:0;background:var(--abre)}
 /* Carregamento: a logo se pinta conforme os arquivos chegam. vivo.js espera carga.fim para abrir as portas */
 const carga = (() => {
   const raiz = document.documentElement, t0 = performance.now(), partes = { base: .1, estilo: 0, fonte: 0, programa: 0 };
-  // temporário, sai junto com paletas.js: a logo já nasce na cor escolhida
-  try { if (localStorage.getItem('noah-paleta-3') === 'Chat') for (const [n, cor] of [['abre', '#191919'], ['esq', '#ffffff'], ['dir', '#08b490']]) raiz.style.setProperty('--' + n, cor); } catch {}
   const peso = { base: 1, estilo: .2, fonte: .45, programa: .25 }, lenta = navigator.connection && (navigator.connection.saveData || /2g/.test(navigator.connection.effectiveType));
   let visto = 0, fim, prontoEm = 0, antes = t0;
   const quadro = t => {
@@ -93,16 +79,9 @@ const carga = (() => {
 <a class="pular" href="#noah-play">Ir para os programas</a>
 
 <header>
-  <a class="simbolo" href="#inicio" aria-label="Noah, voltar ao início"><svg viewBox="0 0 160 200" aria-hidden="true"><use href="#n-esq"/><use href="#n-dir"/></svg></a>
-  <nav aria-label="Abas">
-    <i class="guia" aria-hidden="true"></i>
-    <a href="#inicio" data-aba="inicio" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 11h3v9h5v-6h2v6h5v-9h3z"/></svg><span>Início</span></a>
-    <a href="#noah-play" data-aba="noah-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10a5 5 0 0 1 4.800 6.300l-.9 3.300a2.600 2.600 0 0 1-4.500 1L14.600 16H9.400l-1.800 1.600a2.600 2.600 0 0 1-4.500-1l-.9-3.300A5 5 0 0 1 7 7zm0 2.500v1.500H5.500v2H7v1.500h2V13h1.500v-2H9V9.500zM16 10v2h2v-2z"/></svg><span>Noah Play</span></a>
-    <a href="#atlas-ia" data-aba="atlas-ia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4v5h-1v3h7v5h1v5h-5v-5h2v-3h-5v3h2v5H9v-5h2v-3H6v3h2v5H3v-5h1v-5h7V7h-1z"/></svg><span>Atlas IA</span></a>
-    <a href="#opiniao" data-aba="opiniao"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13h-9l-5 4v-4H3z"/></svg><span>Opinião</span></a>
-    <a href="#sobre" data-aba="sobre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9zM4 21c0-4.500 3-7 8-7s8 2.500 8 7z"/></svg><span>Sobre</span></a>
-  </nav>
-  <button id="som-site" class="alto" type="button" aria-pressed="true" aria-label="Ligar som do site">Som ligado</button>
+  <a class="simbolo" href="#inicio" aria-label="Noah Hub, voltar ao início"><svg viewBox="0 0 160 200" aria-hidden="true"><use href="#n-esq"/><use href="#n-dir"/></svg></a>
+  <nav aria-label="Abas"><i class="guia" aria-hidden="true"></i><a href="#inicio" data-aba="inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 11h3v9h5v-6h2v6h5v-9h3z"/></svg><span>Início</span></a><a href="#noah-play" data-aba="noah-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10a5 5 0 0 1 4.800 6.300l-.9 3.300a2.600 2.600 0 0 1-4.500 1L14.600 16H9.400l-1.800 1.600a2.600 2.600 0 0 1-4.500-1l-.9-3.300A5 5 0 0 1 7 7zm0 2.500v1.500H5.500v2H7v1.500h2V13h1.500v-2H9V9.500zM16 10v2h2v-2z"/></svg><span>Noah Play</span></a><a href="#atlas-ia" data-aba="atlas-ia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4v5h-1v3h7v5h1v5h-5v-5h2v-3h-5v3h2v5H9v-5h2v-3H6v3h2v5H3v-5h1v-5h7V7h-1z"/></svg><span>Atlas IA</span></a><a href="#opiniao" data-aba="opiniao"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13h-9l-5 4v-4H3z"/></svg><span>Opinião</span></a><a href="#sobre" data-aba="sobre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9zM4 21c0-4.500 3-7 8-7s8 2.500 8 7z"/></svg><span>Sobre</span></a></nav>
+  <button id="som-site" class="alto" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 5V4L8 9z"/><path class="onda" d="M16 8.500a5 5 0 0 1 0 7M18.500 5.500a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="corte" d="m16.500 9.500 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
 </header>
 
 <main>
@@ -112,7 +91,7 @@ const carga = (() => {
     <button class="toque" type="button" aria-label="Separar e encaixar o símbolo"></button>
     <div class="fala">
       <h1 class="estica" aria-label="Programas que dão vontade de abrir"><span>Programas</span> <span>que dão</span> <span>vontade</span> <span>de abrir</span></h1>
-      <p>A <span data-marca>Noah</span> cria programas para o seu computador. Teste os protótipos aqui mesmo e baixe de graça.</p>
+      <p>O <span data-marca>Noah Hub</span> reúne programas para o seu computador. Teste os programas aqui mesmo e baixe de graça.</p>
       <p class="acoes"><a class="botao" href="#noah-play">Abrir o Noah Play</a></p>
     </div>
   </div>
@@ -120,8 +99,8 @@ const carga = (() => {
     <div class="quadro">
       <h2>Todo jogo em uma tela</h2>
       <div class="tv" role="img" aria-label="Capas de jogos espalhadas se juntam na biblioteca do Noah Play">
-        <div class="tv-tela so-pc"><img src="img/play-biblioteca.webp" width="1600" height="900" alt="" loading="lazy" decoding="async" style="background:url(data:image/webp;base64,UklGRtYAAABXRUJQVlA4IMoAAACwBACdASocABAAPu1iqU2ppaOiMAgBMB2JbAC0+f/i2E28RLMta8OkpFl9+o6AAP7kZ/+Yzj4db2Biiooe0nW1pd+tBPTbsgv1s3cWngMqi46ARcDF3NWADYh+vK+paqAV+CFfcmCxy1EdBJzhlXjRtY/LZO4S68EAqSVHMTnWLwXCTIVwLQzImlPxh/LjU3M8pldDt+wzFElyo7hEFRuCHWuf3Cu/LLIaSEFYeWc3tC3V8nsv6nOTwR3UweKaCBEH+Tbfn1mdaAAA) 0 0/100% 100%"><i style="left:2.917%;top:29.722%;width:19.792%;height:20.185%"><b style="background-size:505.26% 495.41%;background-position:3.636% 37.239%"></b></i><i style="left:23.646%;top:29.722%;width:19.792%;height:20.185%"><b style="background-size:505.26% 495.41%;background-position:29.481% 37.239%"></b></i><i style="left:44.375%;top:29.722%;width:19.740%;height:20.185%"><b style="background-size:506.60% 495.41%;background-position:55.289% 37.239%"></b></i><i style="left:2.917%;top:51.481%;width:19.792%;height:20.000%"><b style="background-size:505.26% 500.00%;background-position:3.636% 64.352%"></b></i><i style="left:23.646%;top:51.481%;width:19.792%;height:20.000%"><b style="background-size:505.26% 500.00%;background-position:29.481% 64.352%"></b></i><i style="left:44.375%;top:51.481%;width:19.740%;height:20.000%"><b style="background-size:506.60% 500.00%;background-position:55.289% 64.352%"></b></i><i style="left:2.917%;top:73.241%;width:19.792%;height:20.093%"><b style="background-size:505.26% 497.70%;background-position:3.636% 91.657%"></b></i><i style="left:23.646%;top:73.241%;width:19.792%;height:20.093%"><b style="background-size:505.26% 497.70%;background-position:29.481% 91.657%"></b></i><i style="left:44.375%;top:73.241%;width:19.740%;height:20.093%"><b style="background-size:506.60% 497.70%;background-position:55.289% 91.657%"></b></i></div>
-        <div class="tv-tela so-cel"><img src="img/play-biblioteca-cel.webp" width="900" height="666" alt="" loading="lazy" decoding="async" style="background:url(data:image/webp;base64,UklGRhQBAABXRUJQVlA4IAgBAACQBQCdASocABUAPu1or1AppaSiqAqpMB2JbACdEfgAG4CgfJoJhR8ot6KNqZVkRxv5/LpEUAD+QQ/4Emnpcvii8eaX9Vja6sq2WXhh1GUp9L8JpMwgXhyx/XAFr8KlLOEQ9w/UXERnPzWypV2B4fxKnFZk6u42YBGK6nejXr6drUgNPwuOS9EDqEKW73le3c0rWdUTGhtBIle116cKxFNAVPoqHc4IqcSeSElsyFN6NdvAOT8+MAhfwV1bTqE839X4eC7lGUQC1KNz5Wb5Fc85NJl970fUFQ7HYLdgWD/JznBx53aj4+ihfc+n6y73CMgibtPC41rIp4YG97uMn89j1sMuYdgAAAA=) 0 0/100% 100%"><i style="left:2.138%;top:22.333%;width:31.250%;height:24.222%"><b style="background-size:320.00% 412.84%;background-position:3.110% 29.472%"></b></i><i style="left:34.868%;top:22.333%;width:31.250%;height:24.222%"><b style="background-size:320.00% 412.84%;background-position:50.718% 29.472%"></b></i><i style="left:67.599%;top:22.333%;width:31.168%;height:24.222%"><b style="background-size:320.84% 412.84%;background-position:98.208% 29.472%"></b></i><i style="left:2.138%;top:48.444%;width:31.250%;height:24.000%"><b style="background-size:320.00% 416.67%;background-position:3.110% 63.743%"></b></i><i style="left:34.868%;top:48.444%;width:31.250%;height:24.000%"><b style="background-size:320.00% 416.67%;background-position:50.718% 63.743%"></b></i><i style="left:67.599%;top:48.444%;width:31.168%;height:24.000%"><b style="background-size:320.84% 416.67%;background-position:98.208% 63.743%"></b></i><i style="left:2.138%;top:74.556%;width:31.250%;height:24.111%"><b style="background-size:320.00% 414.75%;background-position:3.110% 98.243%"></b></i><i style="left:34.868%;top:74.556%;width:31.250%;height:24.111%"><b style="background-size:320.00% 414.75%;background-position:50.718% 98.243%"></b></i><i style="left:67.599%;top:74.556%;width:31.168%;height:24.111%"><b style="background-size:320.84% 414.75%;background-position:98.208% 98.243%"></b></i></div>
+        <div class="tv-tela so-pc"><img src="img/play-biblioteca.webp" width="1600" height="900" alt="" loading="lazy" decoding="async" style="background:url(data:image/webp;base64,UklGRsQAAABXRUJQVlA4ILgAAAAwBACdASocABAAPxFysFAsJqSisAgBgCIJbACsAYyUwtnGEHQbrGB/EgAA/heEHyCIrd6CfZdp8gGydeL4Nl+B+1Tt65bTN48j8Aud7MLgtBi7JoB2uRlLy0Qhg4KxNpQY8Xn0TUsRy06N656mHy7UIuvx+zAXl5Yl+f1FO4u2chNYiZ6ov4+gdjMhvxF2t2sd5Mo0SrUUCXY7fie5g793K6KcZPhSHTD3+X2a6/Vz+TY0DxEgdAAA) 0 0/100% 100%"><i style="left:2.917%;top:29.722%;width:19.792%;height:20.185%"><b style="background-size:505.26% 495.41%;background-position:3.636% 37.239%"></b></i><i style="left:23.646%;top:29.722%;width:19.792%;height:20.185%"><b style="background-size:505.26% 495.41%;background-position:29.481% 37.239%"></b></i><i style="left:44.375%;top:29.722%;width:19.740%;height:20.185%"><b style="background-size:506.60% 495.41%;background-position:55.289% 37.239%"></b></i><i style="left:2.917%;top:51.481%;width:19.792%;height:20.000%"><b style="background-size:505.26% 500.00%;background-position:3.636% 64.352%"></b></i><i style="left:23.646%;top:51.481%;width:19.792%;height:20.000%"><b style="background-size:505.26% 500.00%;background-position:29.481% 64.352%"></b></i><i style="left:44.375%;top:51.481%;width:19.740%;height:20.000%"><b style="background-size:506.60% 500.00%;background-position:55.289% 64.352%"></b></i><i style="left:2.917%;top:73.241%;width:19.792%;height:20.093%"><b style="background-size:505.26% 497.70%;background-position:3.636% 91.657%"></b></i><i style="left:23.646%;top:73.241%;width:19.792%;height:20.093%"><b style="background-size:505.26% 497.70%;background-position:29.481% 91.657%"></b></i><i style="left:44.375%;top:73.241%;width:19.740%;height:20.093%"><b style="background-size:506.60% 497.70%;background-position:55.289% 91.657%"></b></i></div>
+        <div class="tv-tela so-cel"><img src="img/play-biblioteca-cel.webp" width="900" height="666" alt="" loading="lazy" decoding="async" style="background:url(data:image/webp;base64,UklGRvIAAABXRUJQVlA4IOYAAAAQBgCdASocABUAPxFws1MsJaSisBgIAYAiCWwAnTLKegPsAQMH9MZHLsReH4j5nPbXC2SJ/+b5kgAA+pgATMVrFw84p61sgmm4SvtE2zzkPDbuH16/L19IChbiEwr7+m6vE4xeWmSiAe5GpAzSd1RAgEnmnQyEWwthESV1DydCLomJ/xw3OxNgA57WqWeHN3rCFKINMmPUmMw5pAxd6JGUNtPNS1fAgu+gsiMBWQDY+zq52fobhUNJCh0VEs7RAvahHb3WjVGR8ZfqC/TzjH9y4/MjuGiv4VZFKrjxADHAxU3ldjwAAA==) 0 0/100% 100%"><i style="left:2.138%;top:22.333%;width:31.250%;height:24.222%"><b style="background-size:320.00% 412.84%;background-position:3.110% 29.472%"></b></i><i style="left:34.868%;top:22.333%;width:31.250%;height:24.222%"><b style="background-size:320.00% 412.84%;background-position:50.718% 29.472%"></b></i><i style="left:67.599%;top:22.333%;width:31.168%;height:24.222%"><b style="background-size:320.84% 412.84%;background-position:98.208% 29.472%"></b></i><i style="left:2.138%;top:48.444%;width:31.250%;height:24.000%"><b style="background-size:320.00% 416.67%;background-position:3.110% 63.743%"></b></i><i style="left:34.868%;top:48.444%;width:31.250%;height:24.000%"><b style="background-size:320.00% 416.67%;background-position:50.718% 63.743%"></b></i><i style="left:67.599%;top:48.444%;width:31.168%;height:24.000%"><b style="background-size:320.84% 416.67%;background-position:98.208% 63.743%"></b></i><i style="left:2.138%;top:74.556%;width:31.250%;height:24.111%"><b style="background-size:320.00% 414.75%;background-position:3.110% 98.243%"></b></i><i style="left:34.868%;top:74.556%;width:31.250%;height:24.111%"><b style="background-size:320.00% 414.75%;background-position:50.718% 98.243%"></b></i><i style="left:67.599%;top:74.556%;width:31.168%;height:24.111%"><b style="background-size:320.84% 414.75%;background-position:98.208% 98.243%"></b></i></div>
       </div>
       <div class="ato-texto"><p>O Noah Play encontra o que está instalado no seu PC e junta tudo para você jogar do sofá.</p><a class="botao" href="#noah-play">Experimentar o Noah Play</a></div>
     </div>
@@ -141,7 +120,7 @@ const carga = (() => {
     <div class="faixa"><h2>Sua opinião decide o que vem primeiro</h2><a class="botao" href="#opiniao">Mandar uma opinião</a></div>
   </div>
   <div class="espiar" data-ato="prox">
-    <div class="segredo"><p>O próximo</p><h2>Noah Diálogo</h2><p>Ainda em montagem. Quando ficar pronto, ele abre aqui.</p></div>
+    <div class="segredo"><p>O próximo programa</p><h2>Você decide</h2><p>Conte na aba Opinião o que falta no seu computador.</p></div>
     <div class="folha dir" aria-hidden="true"><svg class="meia" viewBox="0 0 160 200"><use href="#n-dir"/></svg></div>
     <div class="folha esq" aria-hidden="true"><svg class="meia" viewBox="0 0 160 200"><use href="#n-esq"/></svg></div>
     <button type="button" class="segurar" aria-label="Espiar o próximo programa"><span class="botao" aria-hidden="true">Segure para espiar</span></button>
@@ -168,14 +147,19 @@ const carga = (() => {
       </div>
       <p class="dicas"><span><kbd>Setas</kbd> navegar</span><span><kbd>Enter</kbd> abrir</span><span><kbd>F</kbd> favoritar</span><span><kbd>Q</kbd> <kbd>E</kbd> trocar de aba</span><span><kbd>M</kbd> som</span></p>
     </div>
-    <p class="nota">Amostra feita para o site, com jogos inventados. Os sons e as quatro aparências são os do programa.</p>
+    <p class="nota">Amostra feita para o site, com jogos inventados. Os sons e as seis aparências são os do programa.</p>
     </div>
     <div class="painel" data-sub="telas">
       <div class="mostra">
         <div class="pilha">
-          <figure data-nome="Verde" data-texto="A biblioteca do programa na aparência Noah Verde, com jogos inventados no lugar dos seus."><picture><source media="(max-width:700px)" srcset="img/play-biblioteca-cel.webp" width="900" height="666"><img src="img/play-biblioteca.webp" width="1600" height="900" loading="lazy" draggable="false" alt="Tela do Noah Play: abas por loja, os últimos jogos no alto, a grade de capas e o jogo escolhido à direita com o botão Jogar"></picture></figure>
-          <figure data-nome="Rosa" data-texto="A mesma biblioteca na aparência Noah Rosa."><picture><source media="(max-width:700px)" srcset="img/play-rosa-cel.webp" width="900" height="666"><img src="img/play-rosa.webp" width="1200" height="675" loading="lazy" draggable="false" alt="Noah Play com a aparência Noah Rosa"></picture></figure>
-          <figure data-nome="Neon" data-texto="A mesma biblioteca na aparência Noah Neon."><picture><source media="(max-width:700px)" srcset="img/play-neon-cel.webp" width="900" height="666"><img src="img/play-neon.webp" width="1200" height="675" loading="lazy" draggable="false" alt="Noah Play com a aparência Noah Neon"></picture></figure>
+          <figure data-nome="Menu" data-texto="O menu inicial: continuar o último jogo, abrir a biblioteca, trocar o perfil ou ajustar o programa."><picture><source media="(max-width:700px)" srcset="img/play-menu-cel.webp" width="900" height="666"><img src="img/play-menu.webp" width="1200" height="675" loading="lazy" draggable="false" alt="Menu inicial do Noah Play: Continuar, Biblioteca, Perfil, Configurações, Feedback e Sair, com as capas dos jogos passando ao lado"></picture></figure>
+          <figure data-nome="Perfil" data-texto="Seu perfil, com foto e apelido guardados só no seu PC."><picture><source media="(max-width:700px)" srcset="img/play-perfil-cel.webp" width="900" height="666"><img src="img/play-perfil.webp" width="1200" height="675" loading="lazy" draggable="false" alt="Tela de perfil do Noah Play com onze fotos desenhadas para escolher"></picture></figure>
+          <figure data-nome="Verde" data-texto="A biblioteca na aparência Noah Verde, com a aurora boreal. Os jogos são inventados."><picture><source media="(max-width:700px)" srcset="img/play-biblioteca-cel.webp" width="900" height="666"><img src="img/play-biblioteca.webp" width="1600" height="900" loading="lazy" draggable="false" alt="Biblioteca do Noah Play: abas por loja, os últimos jogos no alto, a grade de capas e o jogo escolhido à direita com o botão Jogar"></picture></figure>
+          <figure data-nome="Oceano" data-texto="A biblioteca no fundo do mar da aparência Noah Oceano."><picture><source media="(max-width:700px)" srcset="img/play-oceano-cel.webp" width="900" height="666"><img src="img/play-oceano.webp" width="1200" height="675" loading="lazy" draggable="false" alt="Noah Play com a aparência Noah Oceano"></picture></figure>
+          <figure data-nome="Deserto" data-texto="As dunas de areia clara da aparência Noah Deserto."><picture><source media="(max-width:700px)" srcset="img/play-deserto-cel.webp" width="900" height="666"><img src="img/play-deserto.webp" width="1200" height="675" loading="lazy" draggable="false" alt="Noah Play com a aparência Noah Deserto"></picture></figure>
+          <figure data-nome="Rosa" data-texto="A seda com ouro rosé da aparência Noah Rosa."><picture><source media="(max-width:700px)" srcset="img/play-rosa-cel.webp" width="900" height="666"><img src="img/play-rosa.webp" width="1200" height="675" loading="lazy" draggable="false" alt="Noah Play com a aparência Noah Rosa"></picture></figure>
+          <figure data-nome="Neon" data-texto="As fitas de luz da aparência Noah Neon."><picture><source media="(max-width:700px)" srcset="img/play-neon-cel.webp" width="900" height="666"><img src="img/play-neon.webp" width="1200" height="675" loading="lazy" draggable="false" alt="Noah Play com a aparência Noah Neon"></picture></figure>
+          <figure data-nome="Vitrine" data-texto="Na aparência Noah Vitrine, a sala ganha as cores do jogo escolhido."><picture><source media="(max-width:700px)" srcset="img/play-vitrine-cel.webp" width="900" height="666"><img src="img/play-vitrine.webp" width="1200" height="675" loading="lazy" draggable="false" alt="Noah Play com a aparência Noah Vitrine"></picture></figure>
         </div>
         <div class="escolha" role="group" aria-label="Escolher a tela"></div>
         <p class="legenda" role="status"></p>
@@ -186,21 +170,22 @@ const carga = (() => {
       <div>
         <h3>O que já funciona</h3>
         <ul class="lista">
-          <li>Encontra jogos da Steam, Epic, Xbox, Riot e outras lojas.</li>
-          <li>Busca capas em alta resolução e aceita uma capa sua.</li>
-          <li>Deixa os três últimos jogos sempre à mão.</li>
-          <li>Prepara o PC para jogar na TV com Sunshine e Moonlight.</li>
+          <li>Encontra sozinho os jogos da Steam, Epic, Xbox, GOG e Riot.</li>
+          <li>Tem menu inicial, perfil e seis aparências para escolher.</li>
+          <li>Funciona com controle, teclado e mouse.</li>
+          <li>Vai para a TV pelo Fire TV, com a ajuda do Sunshine e do Moonlight.</li>
+          <li>Se atualiza sozinho e volta para a versão anterior se algo der errado.</li>
         </ul>
       </div>
       <div class="baixar">
-        <h3>Baixar o protótipo</h3>
+        <h3>Instalar no seu PC</h3>
         <ol>
-          <li>Baixe o ZIP e extraia tudo em uma pasta.</li>
-          <li>Abra <b>Noah Play.bat</b>. Na primeira vez ele monta o programa com o que o Windows já tem.</li>
-          <li>Deixe a pasta <b>catalogo</b> junto do programa.</li>
+          <li>Baixe o instalador e abra o arquivo.</li>
+          <li>Siga os passos. Ele instala só para o seu usuário, sem pedir senha de administrador.</li>
+          <li>Abra o <b>Noah Play</b> pela Área de Trabalho.</li>
         </ol>
-        <a class="botao" href="https://github.com/nehicozer/NoahPlay/archive/refs/heads/main.zip">Baixar Noah Play (ZIP, 16 MB)</a>
-        <p>Grátis, para Windows 10 e 11. <a href="https://github.com/nehicozer/NoahPlay">Ver o código no GitHub</a></p>
+        <a class="botao" href="https://github.com/nehicozer/NoahPlay/releases/latest/download/NoahPlay-Instalador.exe">Baixar Noah Play (18 MB)</a>
+        <p>Grátis, para Windows 10 e 11. O instalador ainda não tem assinatura digital, por isso o Windows pode mostrar um aviso ao abrir. <a href="https://github.com/nehicozer/NoahPlay">Ver o código no GitHub</a></p>
       </div>
     </div>
     </div>
@@ -297,8 +282,8 @@ const carga = (() => {
 <section id="sobre" class="vista sobre">
   <div class="faixa dupla">
     <div>
-      <h2>Quem faz a <span data-marca>Noah</span></h2>
-      <p>Eu sou o Neto, e a <span data-marca>Noah</span> é onde os programas que eu crio ganham forma.</p>
+      <h2>Quem faz o <span data-marca>Noah Hub</span></h2>
+      <p>Eu sou o Neto, e o <span data-marca>Noah Hub</span> é onde os programas que eu crio ganham forma.</p>
       <p>Nada aqui está à venda. Cada programa passa primeiro por quem testa, e só depois pensa em virar produto.</p>
       <p class="acoes"><a class="botao" href="#opiniao">Mandar uma opinião</a><a class="botao vazado" href="https://github.com/nehicozer">Ver o GitHub</a></p>
     </div>
@@ -308,10 +293,9 @@ const carga = (() => {
 </main>
 <footer class="faixa">
     <button id="pausar" type="button">Pausar as animações</button>
-    <p>Programas em fase de protótipo.</p>
-    <p>Steam, Epic, Xbox, Riot e as IAs citadas são marcas de seus donos, sem ligação com este site.</p>
+    <p>O Noah Play está pronto para baixar. O Atlas IA ainda é um protótipo.</p>
+    <p>Steam, Epic, Xbox, GOG, Riot, Fire TV e as IAs citadas são marcas de seus donos, sem ligação com este site.</p>
 </footer>
-<script defer src="paletas.js"></script>
 <script defer src="site.js"></script>
 <script defer src="vivo.js"></script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>

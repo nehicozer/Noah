@@ -1,4 +1,4 @@
-const MARCA = 'Noah'; // trocar o nome da startup: mude aqui (e o <title> e a descrição em index.html)
+const MARCA = 'Noah Hub'; // trocar o nome da startup: mude aqui (e o <title> e a descrição em index.html)
 {
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -29,7 +29,7 @@ function capa(j, w, h, destino) {
 }
 
 /* ---------- Aparências do Noah Play ---------- */
-const peles = [['Verde', '#20e7a4'], ['Rosa', '#ff7ca5'], ['Neon', '#ff6ac9'], ['Dourada', '#ebc070']];
+const peles = [['Verde', '#48f0a8'], ['Rosa', '#ff9eb6'], ['Oceano', '#68d0ff'], ['Neon', '#ff54be'], ['Deserto', '#f4d4a8'], ['Vitrine', '#f6f8fc']];
 function usarPele(nome) {
   const [n, cor] = peles.find(p => p[0] === nome) || [];
   if (!n) return; // sem escolha, a amostra acompanha as cores do site
