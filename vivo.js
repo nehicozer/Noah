@@ -1,0 +1,404 @@
+// Movimento do site: abas com portas, símbolo com volume e pilhas de telas.
+{
+const parado = matchMedia('(prefers-reduced-motion: reduce)');
+const trilho = 'cubic-bezier(.2,.9,.2,1)';
+let pausado = false;
+try { pausado = localStorage.getItem('noah-parado') === 'sim'; } catch {}
+const quieto = () => parado.matches || pausado || document.hidden;
+const limitar = (v, a, b) => Math.min(b, Math.max(a, v));
+
+/* ---------- Abas: cada parte do site é uma vista com endereço próprio ---------- */
+const vistas = [...document.querySelectorAll('.vista')], links = [...document.querySelectorAll('header nav a')];
+/* ---------- Sons: criados aqui mesmo, sem arquivos, bem baixos ---------- */
+let audio;
+function som(tipo) {
+  try { if (localStorage.getItem('noah-som') === 'nao') return; } catch {}
+  if (!navigator.userActivation?.hasBeenActive) return;   // só depois de um toque da pessoa
+  try {
+    audio ||= new AudioContext(); if (audio.state === 'suspended') audio.resume();
+    const t = audio.currentTime + .005;
+    const nota = (f, ate, dura, vol, quando = 0) => {
+      const o = audio.createOscillator(), g = audio.createGain(); o.type = 'sine';
+      o.frequency.setValueAtTime(f, t + quando); o.frequency.exponentialRampToValueAtTime(ate, t + quando + dura);
+      g.gain.setValueAtTime(.0001, t + quando); g.gain.exponentialRampToValueAtTime(vol, t + quando + .008); g.gain.exponentialRampToValueAtTime(.0001, t + quando + dura);
+      o.connect(g).connect(audio.destination); o.start(t + quando); o.stop(t + quando + dura + .02);
+    };
+    if (tipo === 'toque') nota(620, 520, .07, .016);
+    if (tipo === 'encaixe') { nota(190, 120, .11, .035); nota(760, 700, .06, .010, .012); }
+    if (tipo === 'tela') {   // um sopro curto e o encaixe das duas metades
+      const n = audio.sampleRate * .3 | 0, b = audio.createBuffer(1, n, audio.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      const f = audio.createBiquadFilter(), g = audio.createGain(), r = audio.createBufferSource(); r.buffer = b; f.type = 'bandpass'; f.Q.value = .8;
+      f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(1500, t + .26);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.014, t + .16); g.gain.exponentialRampToValueAtTime(.0001, t + .3);
+      r.connect(f).connect(g).connect(audio.destination); r.start(t); nota(180, 120, .12, .028, .27);
+    }
+  } catch {}
+}
+const guia = document.querySelector('.guia'), portas = document.querySelector('.portas');
+const [dir, esq] = portas.children, rolagem = {};
+let onde = '', alvo = null, trocando = false;
+const separar = endereco => {
+  const nome = endereco.replace(/^#/, '').replace('/', '-');
+  const vista = vistas.find(x => nome === x.id || nome.startsWith(x.id + '-')) || vistas[0], s = nome.slice(vista.id.length + 1);
+  return { vista, sub: vista.querySelector(`.painel[data-sub="${CSS.escape(s)}"]`) ? s : '' };
+};
+function moverGuia() {
+  const a = links.find(l => l.hasAttribute('aria-current')); if (!a) return;
+  guia.style.transform = `translateX(${a.offsetLeft}px)`; guia.style.width = a.offsetWidth + 'px';
+}
+const esticar = vista => { if (parado.matches) return; for (const t of vista.querySelectorAll('.estica')) { t.classList.remove('vai'); void t.offsetWidth; [...t.children].forEach((s, i) => s.style.setProperty('--n', i)); t.classList.add('vai'); } };
+const chegar = partes => partes.forEach((e, i) => {
+  e.classList.remove('chega'); void e.offsetWidth; e.style.setProperty('--i', i); e.classList.add('chega');
+  e.addEventListener('animationend', () => e.classList.remove('chega'), { once: true });
+});
+function mostrar({ vista, sub }, topo) {
+  const outra = onde !== vista.id;
+  if (onde && outra) rolagem[onde] = scrollY;
+  onde = vista.id; document.body.dataset.vista = onde;
+  for (const v of vistas) v.hidden = v !== vista;
+  for (const l of links) l.dataset.aba === onde ? l.setAttribute('aria-current', 'page') : l.removeAttribute('aria-current');
+  for (const p of vista.querySelectorAll('.painel')) p.hidden = p.dataset.sub !== sub;
+  for (const l of vista.querySelectorAll('.sub a')) separar(l.getAttribute('href')).sub === sub ? l.setAttribute('aria-current', 'true') : l.removeAttribute('aria-current');
+  document.title = onde === 'inicio' ? MARCA : `${links.find(l => l.dataset.aba === onde).textContent} | ${MARCA}`;
+  moverGuia();
+  delete document.body.dataset.ato;
+  if (outra) scrollTo({ top: topo ? 0 : rolagem[onde] || 0, behavior: 'instant' });
+  noTopo(); dispatchEvent(new Event('noah:aba'));
+}
+// movimento das portas: longe (abertas), solto (destravadas) e zero (fechadas)
+const passos = () => { const d = (innerWidth + innerHeight) * .62, s = innerHeight * .07; return { longe: k => `translate(${-k * (s + d)}px,${k * (d - s)}px)`, solto: k => `translate(${-k * s}px,${-k * s}px)`, zero: () => 'translate(0,0)' }; };
+const mover = (quais, duration, easing) => Promise.all([[esq, 1], [dir, -1]].map(([e, k]) => e.animate(quais.map(q => ({ transform: passos()[q](k) })), { duration, easing, fill: 'both' }).finished));
+async function ir(destino, topo = true, foco = true) {
+  const mesma = destino.vista.id === onde;
+  const entrar = () => {
+    mostrar(destino, topo); if (!mesma) esticar(destino.vista);
+    if (parado.matches) return;
+    const v = destino.vista;
+    chegar(mesma ? [...v.querySelectorAll('.painel:not([hidden])')] : [...v.querySelectorAll('.cabeca,.sub,.painel:not([hidden]),.faixa.dupla>*')]);
+  };
+  if (mesma || parado.matches) { entrar(); som('toque'); }
+  else {
+    alvo = { destino, entrar }; if (trocando) return;
+    trocando = true; portas.hidden = false; som('tela');
+    await mover(['longe', 'zero'], 280, 'cubic-bezier(.5,0,.3,1)');
+    alvo.entrar(); alvo = null;
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    trocando = false; const vez = {}; ir.vez = vez;
+    await mover(['zero', 'solto', 'longe'], 520, 'cubic-bezier(.45,0,.25,1)');
+    if (ir.vez === vez && !trocando) portas.hidden = true;
+  }
+  if (foco && !mesma) { const h = document.getElementById(onde).querySelector('h1,h2'); h.tabIndex = -1; h.focus({ preventScroll: true }); }
+}
+addEventListener('click', e => {
+  const a = e.target.closest?.('a[href^="#"]');
+  if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  const h = a.getAttribute('href'), d = separar(h), aqui = document.querySelector('.vista:not([hidden]) .sub [aria-current]')?.getAttribute('href') || '#' + onde;
+  if (h === aqui) { scrollTo({ top: 0 }); return; }
+  if (d.vista.id !== onde) rolagem[onde] = scrollY;
+  try { history.pushState(null, '', h); } catch {}
+  ir(d);
+});
+history.scrollRestoration = 'manual';
+addEventListener('popstate', () => ir(separar(location.hash), false));
+addEventListener('hashchange', () => { const d = separar(location.hash); if (d.vista.id !== onde && !trocando) ir(d); });
+// O topo sai do caminho ao descer e volta assim que a pessoa sobe um pouco.
+let alturaAntes = scrollY;
+const noTopo = () => {
+  const y = scrollY, d = y - alturaAntes;
+  document.body.classList.toggle('no-topo', y < 30);
+  if (y < 200 || Math.abs(d) > innerHeight) document.body.classList.remove('desceu');
+  else if (Math.abs(d) < 6) return;
+  else document.body.classList.toggle('desceu', d > 0);
+  alturaAntes = y;
+};
+addEventListener('scroll', noTopo, { passive: true });
+addEventListener('resize', moverGuia); addEventListener('noah:fonte', moverGuia);
+
+/* ---------- Símbolo com volume ----------
+   Desenha as duas peças com lateral, luz e sombra. Puxar separa; soltar encaixa. */
+const arco = [0, 1, 2, 3, 4, 5, 6].map(i => { const a = -Math.PI / 2 - i * Math.PI / 12; return [74 + 22 * Math.cos(a), 114 + 22 * Math.sin(a)]; });
+// contorno de uma metade; a outra é a mesma, girada. Cada metade tem uma cor só: a viva fica na direita
+const contorno = [[0, 0], [92, 92], ...arco, [52, 148], [0, 200]];
+const pecas = [-1, 1].map(k => ({ k, cor: k < 0 ? 'esq' : 'dir', p: contorno.map(([x, y]) => k < 0 ? [x - 80, y - 100] : [80 - x, 100 - y]) }));
+const rgb = c => { const n = parseInt(c.trim().slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
+const tom = (c, f) => `rgb(${c.map(v => Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f)).join()})`;
+let aberto = false;             // vira true quando o carregamento abre as portas
+let saida = 0;                 // quanto a abertura já rolou, de 0 a 1: as peças se afastam
+const giro = { x: 0, y: 0 };   // inclinação pedida pelo mouse ou pelo aparelho, de -1 a 1
+function simbolo(tela) {
+  const c = tela.getContext('2d'), area = tela.parentElement, botao = area.querySelector('.toque'), parede = area.classList.contains('heroi');
+  let W, H, cx, cy, e, cores, visivel = false, ultimo = 0, puxando = null, rodando = 0;
+  let proximo = 0, sozinho = false;   // de tempos em tempos as metades se soltam e se encaixam sem ninguém tocar
+  let rx = 0, ry = 0, vx = 0, vy = 0, vao = parado.matches ? 0 : 70, vv = 0;
+  const lerCores = () => { const s = getComputedStyle(document.documentElement); cores = Object.fromEntries(['abre', 'esq', 'dir'].map(n => [n, rgb(s.getPropertyValue('--' + n))])); };
+  function medir() {
+    const r = area.getBoundingClientRect(), b = botao.getBoundingClientRect(), q = Math.min(devicePixelRatio || 1, 2);
+    if (!r.width) return;
+    W = r.width; H = r.height; tela.width = W * q; tela.height = H * q; c.setTransform(q, 0, 0, q, 0, 0);
+    cx = b.left - r.left + b.width / 2; cy = b.top - r.top + b.height / 2; e = b.height / 212; desenhar(performance.now());
+  }
+  function desenhar(t) {
+    if (!W) return;
+    const vida = parado.matches ? 0 : 1; if (pausado) t = 0; const a = -.34 + ry + Math.sin(t / 1900) * .3 * vida, b = .2 + rx + Math.sin(t / 2600) * .11 * vida;
+    const sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b), F = 760;
+    const girar = (x, y, z) => { const x1 = x * ca + z * sa, z1 = z * ca - x * sa; return [x1, y * cb - z1 * sb, z1 * cb + y * sb]; };
+    const ver = (x, y, z) => { const [X, Y, Z] = girar(x, y, z), s = F / (F - Z); return [cx + X * s * e, cy + Y * s * e, Z]; };
+    const forma = pts => { c.beginPath(); for (const p of pts) c.lineTo(p[0], p[1]); c.closePath(); };
+    c.clearRect(0, 0, W, H);
+    if (parede) for (const [z, x, l, f] of [[-420, -330, 150, .035], [-300, 60, 210, .055], [-190, 420, 90, .085]]) {
+      c.fillStyle = tom(cores.abre, f); forma([[x - 900, -900], [x + l - 900, -900], [x + l + 900, 900], [x + 900 - 0, 900]].map(p => ver(p[0], p[1], z))); c.fill();
+    }
+    const g = Math.max(0, vao) + (1 + Math.sin(t / 1700)) * 1.4 * vida, fundo = 34;
+    const partes = pecas.map(m => ({ ...m, p: m.p.map(([x, y]) => [x + m.k * g, y + m.k * g]) }));
+    c.fillStyle = 'rgba(0,0,0,.26)'; c.beginPath();
+    for (const m of partes) m.p.forEach(([x, y], i) => { const q = ver(x + 26, y + 34, -96); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); });
+    c.fill();
+    const lados = [];
+    for (const m of partes) for (let i = 0; i < m.p.length; i++) {
+      const p = m.p[i], q = m.p[(i + 1) % m.p.length], dx = q[0] - p[0], dy = q[1] - p[1], n = Math.hypot(dx, dy) || 1;
+      const N = girar(dy / n, -dx / n, 0), M = girar((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, -fundo / 2);
+      if (N[0] * -M[0] + N[1] * -M[1] + N[2] * (F - M[2]) <= 0) continue;
+      const luz = N[0] * -.55 + N[1] * -.8 + N[2] * .25;
+      lados.push({ z: M[2], cor: tom(cores[m.cor], -.52 + .3 * luz), p: [ver(...p, 0), ver(...q, 0), ver(...q, -fundo), ver(...p, -fundo)] });
+    }
+    lados.sort((p, q) => p.z - q.z);
+    c.lineWidth = .8; c.lineJoin = 'round';
+    for (const l of lados) { c.fillStyle = c.strokeStyle = l.cor; forma(l.p); c.fill(); c.stroke(); }
+    for (const m of partes) { c.fillStyle = c.strokeStyle = tom(cores[m.cor], limitar((-a - .34 - b + .2) * .16, -.1, .1)); forma(m.p.map(p => ver(...p, 0))); c.fill(); c.stroke(); }
+  }
+  function passo(t) {
+    rodando = 0; if (!visivel || document.hidden) return;
+    const dt = Math.min(.033, (t - ultimo) / 1000 || .016); ultimo = t;
+    if (puxando) { sozinho = false; proximo = t + 5000; }
+    proximo ||= t + 3200;
+    if (t > proximo && saida < .1 && !pausado) { proximo = t + 5200; sozinho = true; vv = 640; vy += 1.6; }
+    const ax = puxando ? puxando.y : giro.y * -.2, ay = puxando ? puxando.x : giro.x * .42;
+    vx += ((ax - rx) * 70 - vx * 11) * dt; vy += ((ay - ry) * 70 - vy * 11) * dt; rx += vx * dt; ry += vy * dt;
+    vv += (((puxando ? puxando.vao : parede ? saida * 95 : 0) - vao) * 190 - vv * (puxando ? 22 : 9)) * dt; vao += vv * dt;
+    if (vao < 0) { // as peças batem e se encaixam
+      if (vv < -90) { if (!sozinho) { if (!parede || saida < .1) som('encaixe'); navigator.userActivation?.hasBeenActive && navigator.vibrate?.(12); } vx += .5; vy -= .7; }
+      vao = 0; vv = Math.abs(vv) > 60 ? -vv * .26 : 0;
+    }
+    desenhar(t); rodando = requestAnimationFrame(passo);
+  }
+  const acordar = () => { if (aberto && visivel && !rodando && !parado.matches) { ultimo = performance.now(); rodando = requestAnimationFrame(passo); } };
+  botao.onpointerdown = ev => { if (!parado.matches) { puxando = { x0: ev.clientX, y0: ev.clientY, x: ry, y: rx, vao: 7 }; botao.setPointerCapture(ev.pointerId); } };
+  botao.onpointermove = ev => {
+    if (!puxando) return;
+    const dx = ev.clientX - puxando.x0, dy = ev.clientY - puxando.y0;
+    puxando.x = limitar(dx / 260, -.75, .75); puxando.y = limitar(-dy / 420, -.4, .4); puxando.vao = 7 + Math.min(62, Math.hypot(dx, dy) * .42);
+  };
+  botao.onpointerup = botao.onpointercancel = () => { puxando = null; };
+  botao.onclick = () => { if (vao < 14 && saida < .1) { sozinho = false; vv = 620; } };   // um toque, ou Enter, também separa e encaixa
+  new IntersectionObserver(es => { visivel = es.at(-1).isIntersecting; acordar(); }).observe(area);
+  document.addEventListener('visibilitychange', acordar); addEventListener('noah:aberto', acordar);
+  new ResizeObserver(medir).observe(area);
+  new MutationObserver(() => { lerCores(); desenhar(performance.now()); }).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+  lerCores(); medir();
+}
+document.querySelectorAll('.cena').forEach(simbolo);
+
+const visivel = e => { const r = e.getBoundingClientRect(), m = r.top + r.height / 2; return r.height > 0 && m > 0 && m < innerHeight; };
+/* ---------- Pilhas de telas ---------- */
+for (const mostra of document.querySelectorAll('.mostra')) {
+  const pilha = mostra.querySelector('.pilha'), telas = [...pilha.children], escolha = mostra.querySelector('.escolha'), legenda = mostra.querySelector('.legenda');
+  let frente = 0, inicio = null, espera = 0;
+  const usar = n => {
+    frente = (n + telas.length) % telas.length;
+    telas.forEach((f, i) => f.style.setProperty('--k', (i - frente + telas.length) % telas.length));
+    [...escolha.children].forEach((b, i) => b.setAttribute('aria-pressed', i === frente));
+    legenda.textContent = telas[frente].dataset.texto;
+  };
+  telas.forEach((f, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = f.dataset.nome; b.onclick = () => { usar(i); som('toque'); }; escolha.append(b);
+  });
+  legenda.setAttribute('aria-live', 'off');
+  mostra.addEventListener('pointerdown', () => { espera = performance.now() + 12000; legenda.removeAttribute('aria-live'); });
+  mostra.addEventListener('focusin', () => { espera = performance.now() + 12000; legenda.removeAttribute('aria-live'); });
+  setInterval(() => { if (!quieto() && performance.now() > espera && visivel(pilha) && !pilha.querySelector('.espera')) usar(frente + 1); }, 3400);
+  pilha.onpointerdown = e => { inicio = e.clientX; };
+  pilha.onpointerup = e => {
+    if (inicio === null) return; som('toque');
+    const d = e.clientX - inicio, f = telas.indexOf(e.target.closest('figure')); inicio = null;
+    if (Math.abs(d) > 36) usar(frente + (d < 0 ? 1 : -1)); else usar(f === frente || f < 0 ? frente + 1 : f);
+  };
+  usar(0);
+}
+
+/* ---------- Inclinação: mouse no computador, movimento do aparelho no celular ---------- */
+let pedido = 0;
+function inclinar(x, y) {
+  giro.x = limitar(x, -1, 1); giro.y = limitar(y, -1, 1);
+  pedido ||= requestAnimationFrame(() => { pedido = 0; for (const p of document.querySelectorAll('.vista:not([hidden]) .pilha')) { p.style.setProperty('--rx', giro.x.toFixed(3)); p.style.setProperty('--ry', giro.y.toFixed(3)); } });
+}
+if (!parado.matches) {
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse') inclinar(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1); }, { passive: true });
+  let base = null;
+  addEventListener('deviceorientation', e => {
+    if (e.gamma === null || e.beta === null) return;
+    base ||= { g: e.gamma, b: e.beta };
+    base.g += (e.gamma - base.g) * .008; base.b += (e.beta - base.b) * .008;   // volta ao centro aos poucos
+    inclinar((e.gamma - base.g) / 22, (e.beta - base.b) / 22);
+  });
+}
+/* ---------- Atos do início: cada cena roda sozinha, em ciclo, enquanto está na tela ---------- */
+const atos = [...document.querySelectorAll('[data-ato]')], heroi = document.querySelector('.heroi'), fala = heroi.querySelector('.fala');
+// de onde cada capa vem: x e y em larguras e alturas da tela, profundidade e giro
+const origem = [[-1.150, -.9, 380, -28], [.1, -1.3, 260, 14], [1.050, -.8, 420, 24], [-1.350, .1, 180, 18], [.35, .5, 520, -12], [1.250, .15, 240, -20], [-.9, 1.050, 440, -16], [-.1, 1.350, 300, 22], [1.100, .95, 360, 12]];
+const suave = t => 1 - (1 - t) ** 3, faixa = (T, de, dura) => limitar((T - de) / dura, 0, 1);
+let largura = 0, pecasPlay = [], cartas = [];
+const pedido1 = document.querySelector('.pedido'), pedidos = [pedido1.textContent, 'Planejar a festa junina', 'Montar um plano de aula'];
+function medirAtos() {
+  largura = innerWidth;
+  pecasPlay = [...document.querySelectorAll('.tv-tela')].filter(t => t.offsetWidth).map(t => ({ t, w: t.offsetWidth, h: t.offsetHeight, b: [...t.querySelectorAll('b')] }));
+  const p = pedido1;
+  cartas = [...document.querySelectorAll('.cartas li')].map(e => ({ e, x: p.offsetLeft + p.offsetWidth / 2 - e.offsetLeft - e.offsetWidth / 2, y: p.offsetTop + p.offsetHeight / 2 - e.offsetTop - e.offsetHeight / 2 }));
+}
+const cenas = {
+  // as capas voam para a estante, a seleção passeia por elas e tudo se solta de novo
+  play: { dura: 10.6, foco: -1, pintar(T, t) {
+    for (const { t: tv, w, h, b } of pecasPlay) {
+      const meio = 1 - suave(faixa(T, .2, 2.4)) + faixa(T, 9.3, 1.3) ** 3;
+      tv.style.transform = `rotateX(${meio * 20 + Math.sin(t * .7) * 3}deg) rotateY(${meio * -10 + Math.sin(t * .5) * 6}deg)`;
+      const anda = (T - 3.2) / .62, foco = T > 3.2 && T < 9 ? [0, 1, 2, 5, 4, 3, 6, 7, 8][Math.floor(anda) % 9] : -1, alto = foco < 0 ? 0 : Math.sin(anda % 1 * Math.PI);
+      if (foco !== this.foco || tv !== this.tv) { this.foco = foco; this.tv = tv; b.forEach((e, i) => e.classList.toggle('foco', i === foco)); }
+      b.forEach((e, i) => {
+        const q = T < 9.3 ? 1 - suave(faixa(T, .2 + i * .11, 1.7)) : faixa(T, 9.3 + i * .05, 1.1) ** 3, [x, y, z, g] = origem[i];
+        e.style.transform = q ? `translate3d(${x * w * .62 * q + Math.sin(t * 1.6 + i) * 9 * q}px,${y * h * .72 * q + Math.cos(t * 1.3 + i * 2) * 9 * q}px,${z * q}px) rotate(${g * q}deg)` : i === foco ? `translateZ(${alto * 46}px) scale(${1 + alto * .07})` : 'none';
+      });
+    }
+  } },
+  // o pedido é escrito, vira oito cartas, cada IA trabalha na sua vez e as cartas voltam
+  atlas: { dura: 11.4, texto: -1, letras: -1, foco: -1, pintar(T, t, volta) {
+    const n = volta % pedidos.length, frase = pedidos[n], letras = Math.round(frase.length * faixa(T, .1, 1.1));
+    if (n !== this.texto || letras !== this.letras) {
+      const resto = document.createElement('span'); resto.style.opacity = 0; resto.textContent = frase.slice(letras);
+      pedido1.replaceChildren(frase.slice(0, letras), resto);
+      if (n !== this.texto) medirAtos();
+      this.texto = n; this.letras = letras;
+    }
+    const anda = (T - 3.9) / .6, foco = anda >= 0 && anda < 9.4 ? Math.floor(anda) % 8 : -1;
+    if (foco !== this.foco) { this.foco = foco; cartas.forEach(({ e }, i) => e.classList.toggle('foco', i === foco)); }
+    cartas.forEach(({ e, x, y }, i) => {
+      const q = T < 9.8 ? 1 - suave(faixa(T, 1.3 + i * .15, 1.2)) : faixa(T, 9.8 + (7 - i) * .05, .9) ** 3;
+      const alto = i === foco ? Math.sin(anda % 1 * Math.PI) * 34 : 0;
+      e.style.transform = q ? `translate3d(${x * q}px,${y * q}px,${Math.sin(q * Math.PI) * 190}px) rotateY(${q * -78}deg) rotate(${q * (i % 2 ? 12 : -12)}deg)` : `translate3d(0,${Math.sin(t * 1.5 + i * .8) * 2.5}px,${alto}px)`;
+      e.style.opacity = q > .995 ? 0 : 1;
+    });
+  } }
+};
+let filme = 0, tempoAntes = 0;
+function rodarCenas(t) {
+  filme = 0; if (quieto()) return;
+  const dt = Math.min(.05, (t - tempoAntes) / 1000 || 0); tempoAntes = t; let alguma = false;
+  if (largura !== innerWidth) medirAtos();
+  for (const c of Object.values(cenas)) if (c.naTela) { alguma = true; if (c.valendo) c.T = (c.T || 0) + dt; c.pintar((c.T || 0) % c.dura, t / 1000, Math.floor((c.T || 0) / c.dura)); }
+  if (alguma) filme = requestAnimationFrame(rodarCenas);
+}
+const ligarCenas = () => { if (!filme && !quieto()) { tempoAntes = performance.now(); filme = requestAnimationFrame(rodarCenas); } };
+const olho = new IntersectionObserver(es => { for (const e of es) {
+  const c = cenas[e.target.dataset.ato]; c.naTela = e.isIntersecting;
+  if (e.intersectionRatio > .3 && aberto) c.valendo = true;      // começa quando dá para ver
+  if (!e.isIntersecting) { c.valendo = false; c.T = Math.floor((c.T || 0) / c.dura) * c.dura; }
+} ligarCenas(); }, { threshold: [0, .15, .32, .6, .9] });
+for (const a of atos) if (cenas[a.dataset.ato]) olho.observe(a);
+document.addEventListener('visibilitychange', ligarCenas); addEventListener('noah:pausa', () => { if (pausado) { cenas.play.pintar(9.2, 0); cenas.atlas.pintar(9.7, 0, 0); } ligarCenas(); });
+
+function encenar() {
+  if (onde !== 'inicio') return;
+  saida = limitar(scrollY / (heroi.offsetHeight * .8), 0, 1);
+  if (!parado.matches) { fala.style.transform = saida && saida < 1 ? `translateY(${scrollY * .38}px)` : ''; fala.style.opacity = 1 - saida * .85; }
+  let sob = '';
+  for (const a of atos) { const r = a.getBoundingClientRect(); if (r.top < 40 && r.bottom > 40) sob = a.dataset.ato; }
+  if (sob) document.body.dataset.ato = sob; else delete document.body.dataset.ato;
+}
+let cena = 0;
+const pedirCena = () => { cena ||= requestAnimationFrame(() => { cena = 0; encenar(); }); };
+addEventListener('scroll', pedirCena, { passive: true });
+addEventListener('resize', () => { largura = 0; pedirCena(); }); addEventListener('noah:aba', () => { largura = 0; pedirCena(); });
+addEventListener('noah:fonte', () => { largura = 0; pedirCena(); });
+
+/* ---------- De tempos em tempos uma onda passa pelo título ---------- */
+setInterval(() => {
+  if (quieto() || !aberto || trocando) return;
+  for (const t of document.querySelectorAll('.vista:not([hidden]) .estica')) if (visivel(t)) {
+    t.classList.remove('vai', 'onda'); [...t.children].forEach((s, i) => s.style.setProperty('--n', i)); void t.offsetWidth; t.classList.add('onda');
+    setTimeout(() => t.classList.remove('onda'), 2000);
+  }
+}, 7000);
+
+/* ---------- Segurar para espiar; sem ninguém tocar, a porta também se abre sozinha ---------- */
+{
+  const caixa = document.querySelector('.espiar'), b = caixa.querySelector('.segurar'), [folhaD, folhaE] = caixa.querySelectorAll('.folha');
+  let quer = 0, abre = 0, vel = 0, quadro = 0, antes = 0, desde = 0, solta = 0;
+  const pintar = () => {
+    const d = (caixa.clientWidth + caixa.clientHeight) * .5 * Math.max(0, abre), s = caixa.clientHeight * .06 * Math.min(1, Math.max(0, abre) * 4);
+    folhaE.style.transform = `translate(${-s - d}px,${d - s}px)`; folhaD.style.transform = `translate(${s + d}px,${s - d}px)`;
+  };
+  const andar = t => {
+    const dt = Math.min(.033, (t - antes) / 1000 || .016); antes = t;
+    vel += ((quer - abre) * 60 - vel * 13) * dt; abre += vel * dt;
+    if (abre < 0) { abre = 0; vel = 0; }
+    const segue = Math.abs(quer - abre) > .001 || Math.abs(vel) > .01; if (!segue) { abre = quer; vel = 0; }
+    pintar(); quadro = segue ? requestAnimationFrame(andar) : 0;
+  };
+  const ir = v => { quer = v; if (parado.matches) { abre = v; pintar(); } else if (!quadro) { antes = performance.now(); quadro = requestAnimationFrame(andar); } };
+  let tocou = -1e5, passo = 0;
+  setInterval(() => {
+    if (quieto() || !visivel(caixa) || performance.now() - tocou < 7000) { passo = 0; return; }
+    passo = passo % 8 + 1; if (passo === 2) ir(.8); if (passo === 6) ir(0);
+  }, 1000);
+  const abrir = () => { tocou = performance.now(); clearTimeout(solta); if (!quer) som('tela'); desde = performance.now(); ir(.8); };
+  // um toque rápido também mostra: a porta fica aberta por pelo menos 1,6 s
+  const fechar = () => { tocou = performance.now(); clearTimeout(solta); solta = setTimeout(() => ir(0), Math.max(0, 1600 - (performance.now() - desde))); };
+  b.onpointerdown = e => { if (e.button) return; abrir(); };
+  b.onpointerup = b.onpointercancel = b.onpointerleave = () => { if (quer) fechar(); };
+  b.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); abrir(); } };
+  b.onkeyup = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fechar(); } };
+  b.oncontextmenu = e => e.preventDefault();
+}
+/* ---------- Demonstrações: se ninguém mexe, elas se mostram sozinhas ---------- */
+{
+  let mexeu = -1e5;
+  for (const id of ['tela', 'mesa']) for (const t of ['pointerdown', 'focusin', 'keydown']) document.getElementById(id).addEventListener(t, () => { mexeu = performance.now(); dispatchEvent(new CustomEvent('noah:mexeu', { detail: id })); });
+  setInterval(() => {
+    if (quieto() || !aberto || trocando || performance.now() - mexeu < 9000) return;
+    for (const [id, alvo] of [['tela', 'grade'], ['mesa', 'roteador']]) if (visivel(document.getElementById(alvo))) dispatchEvent(new CustomEvent('noah:passo', { detail: id }));
+  }, 1000);
+  const b = document.getElementById('pausar');
+  const mostrarPausa = () => { document.body.classList.toggle('pausado', pausado); b.textContent = pausado ? 'Ligar as animações' : 'Pausar as animações'; };
+  b.hidden = parado.matches; mostrarPausa();
+  b.onclick = () => { pausado = !pausado; try { localStorage.setItem('noah-parado', pausado ? 'sim' : 'nao'); } catch {} mostrarPausa(); dispatchEvent(new Event('noah:pausa')); };
+}
+/* ---------- Começo: a logo termina de se pintar, as metades batem e a página abre ---------- */
+mostrar(separar(location.hash), true);
+carga.partes.programa = 1;
+carga.fim.then(async () => {
+  const metades = [...portas.querySelectorAll('.meia')];
+  if (!parado.matches) {
+    await Promise.all(metades.map(m => { const de = getComputedStyle(m).transform; m.style.animation = 'none'; return m.animate([{ transform: de }, { transform: 'none' }], { duration: 170, easing: 'cubic-bezier(.6,0,.9,.6)', fill: 'both' }).finished; }));
+    await Promise.all(metades.map(m => m.animate([{ transform: 'none' }, { transform: 'scale(1.045)' }, { transform: 'none' }], { duration: 170, easing: 'ease-out' }).finished));
+  }
+  portas.classList.remove('carregando'); portas.removeAttribute('role'); portas.removeAttribute('aria-label'); portas.setAttribute('aria-hidden', 'true');
+  aberto = true; for (const a of atos) if (cenas[a.dataset.ato]) { olho.unobserve(a); olho.observe(a); } dispatchEvent(new Event('noah:aberto')); esticar(document.getElementById(onde));
+  if (!parado.matches && !trocando) await mover(['zero', 'solto', 'longe'], 540, 'cubic-bezier(.45,0,.25,1)');
+  metades.forEach(m => m.getAnimations().forEach(x => x.cancel()));
+  if (!trocando) portas.hidden = true;
+  // com a página aberta e a internet livre, adianta as telas das outras abas
+  const rede = navigator.connection;
+  if (!rede?.saveData && !/2g|3g/.test(rede?.effectiveType || '')) (self.requestIdleCallback || setTimeout)(() => { for (const f of document.querySelectorAll('.pilha source,.pilha img')) if (f.tagName === 'IMG' && !f.complete) new Image().src = f.closest('picture').querySelector('source') && innerWidth <= 700 ? f.closest('picture').querySelector('source').srcset : f.src; });
+});
+}
+
+// Enquanto a foto de uma tela não chega, a logo pulsa no lugar dela.
+for (const img of document.querySelectorAll('.pilha img')) {
+  if (img.complete && img.naturalWidth) continue;
+  const f = img.closest('figure');
+  f.classList.add('espera');
+  f.insertAdjacentHTML('beforeend', '<svg class="pulsa" viewBox="0 0 160 200" aria-hidden="true"><use href="#n-esq"/><use href="#n-dir"/></svg>');
+  const chegou = () => { f.classList.remove('espera'); setTimeout(() => f.querySelector('.pulsa')?.remove(), 600); };
+  img.addEventListener('load', chegou, { once: true });
+  img.addEventListener('error', chegou, { once: true });
+}
