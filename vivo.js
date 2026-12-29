@@ -123,21 +123,123 @@ const arco = [0, 1, 2, 3, 4, 5, 6].map(i => { const a = -Math.PI / 2 - i * Math.
 const contorno = [[0, 0], [92, 92], ...arco, [52, 148], [0, 200]];
 const pecas = [-1, 1].map(k => ({ k, cor: k < 0 ? 'esq' : 'dir', p: contorno.map(([x, y]) => k < 0 ? [x - 80, y - 100] : [80 - x, 100 - y]) }));
 const rgb = c => { const n = parseInt(c.trim().slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
-const tom = (c, f) => `rgb(${c.map(v => Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f)).join()})`;
+const tom = (c, f) => `rgb(${c.map((v, i) => Math.round(f < 0 ? v * (1 + f) - [20, 20, 26][i] * f : v + (255 - v) * f)).join()})`;
 let aberto = false;             // vira true quando o carregamento abre as portas
 let saida = 0;                 // quanto a abertura já rolou, de 0 a 1: as peças se afastam
 const giro = { x: 0, y: 0 };   // inclinação pedida pelo mouse ou pelo aparelho, de -1 a 1
+/* Motor da logo: malha com quinas arredondadas, luz de estúdio, reflexo e sombra suave, na placa de vídeo.
+   Sem WebGL, devolve null e vale o desenho simples de simbolo(). */
+const FUNDO = 34, QUINA = 3.6;
+function malhaDaLogo() {
+  const arcoFino = Array.from({ length: 25 }, (_, i) => { const a = -Math.PI / 2 - i * Math.PI / 48; return [74 + 22 * Math.cos(a), 114 + 22 * Math.sin(a)]; });
+  const p = [[0, 0], [92, 92], ...arcoFino, [52, 148], [0, 200]].map(([x, y]) => [x - 80, y - 100]), n = p.length, v = [];
+  const lado = p.map((a, i) => { const b = p[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); return [dy / l, -dx / l]; });
+  // em cada ponto: para onde a quina recua, e a direção da luz (contínua na curva, quebrada nos cantos)
+  const canto = p.map((_, i) => { const a = lado[(i + n - 1) % n], b = lado[i], d = a[0] * b[0] + a[1] * b[1], m = [(a[0] + b[0]) / (1 + d), (a[1] + b[1]) / (1 + d)], l = Math.hypot(...m); return { m, suave: d > .95 ? [m[0] / l, m[1] / l] : null }; });
+  const perfil = [], voltas = 6;
+  for (let j = 0; j <= voltas; j++) { const a = j / voltas * Math.PI / 2; perfil.push([QUINA * (1 - Math.sin(a)), -QUINA * (1 - Math.cos(a)), Math.sin(a), Math.cos(a)]); }
+  for (let j = voltas; j >= 0; j--) { const a = j / voltas * Math.PI / 2; perfil.push([QUINA * (1 - Math.sin(a)), -FUNDO + QUINA * (1 - Math.cos(a)), Math.sin(a), -Math.cos(a)]); }
+  const ponto = (i, normal, [d, z, h, w]) => [p[i][0] - canto[i].m[0] * d, p[i][1] - canto[i].m[1] * d, z, normal[0] * h, normal[1] * h, w];
+  for (let i = 0; i < n; i++) {
+    const k = (i + 1) % n, ni = canto[i].suave || lado[i], nk = canto[k].suave || lado[i];
+    for (let j = 0; j < perfil.length - 1; j++) { const a = ponto(i, ni, perfil[j]), b = ponto(k, nk, perfil[j]), c = ponto(i, ni, perfil[j + 1]), d = ponto(k, nk, perfil[j + 1]); v.push(...a, ...b, ...c, ...b, ...d, ...c); }
+  }
+  for (const f of [perfil[0], perfil.at(-1)]) for (let i = 1; i < n - 1; i++) v.push(...ponto(0, [0, 0], f), ...ponto(i, [0, 0], f), ...ponto(i + 1, [0, 0], f));
+  return new Float32Array(v);
+}
+function motorDaLogo(tela) {
+  const gl = tela.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
+  if (!gl) return null;
+  const comum = `precision highp float;
+    uniform float vao;
+    float seg(vec2 p,vec2 a,vec2 b,inout float s){vec2 e=b-a,w=p-a,d=w-e*clamp(dot(w,e)/dot(e,e),0.,1.);
+      bvec3 c=bvec3(p.y>=a.y,p.y<b.y,e.x*w.y>e.y*w.x);if(all(c)||all(not(c)))s=-s;return dot(d,d);}
+    float peca(vec2 q){vec2 p=q+vec2(80.+vao,100.+vao);float s=1.,d=1e9;
+      d=min(d,seg(p,vec2(0.),vec2(92.),s));d=min(d,seg(p,vec2(92.),vec2(74.,92.),s));d=min(d,seg(p,vec2(74.,92.),vec2(63.,95.),s));
+      d=min(d,seg(p,vec2(63.,95.),vec2(55.,103.),s));d=min(d,seg(p,vec2(55.,103.),vec2(52.,114.),s));d=min(d,seg(p,vec2(52.,114.),vec2(52.,148.),s));
+      d=min(d,seg(p,vec2(52.,148.),vec2(0.,200.),s));d=min(d,seg(p,vec2(0.,200.),vec2(0.),s));return s*sqrt(d);}`;
+  const vertice = `precision highp float;attribute vec3 pos,nor;uniform mat3 gira;uniform vec2 escala;uniform float lado,vao;varying vec3 P,N;varying vec2 q;varying float nz,prof;
+    void main(){vec3 o=lado>1.5?pos:vec3((pos.xy-vao)*lado,pos.z);q=o.xy;nz=nor.z;prof=-pos.z/34.;P=gira*o;N=gira*vec3(nor.xy*lado,nor.z);
+      float d=760.-P.z;gl_Position=vec4(P.x*escala.x,-P.y*escala.y,(2.5333*d-1625.33)/760.,d/760.);}`;
+  const peca = comum + `uniform vec3 cor;uniform float lado,brilho,metal,tempo;varying vec3 P,N;varying vec2 q;varying float nz,prof;
+    float caixa(vec3 r,vec3 d,vec3 u,vec2 t,float b){vec3 v=cross(d,u);float f=dot(r,d);if(f<=0.)return 0.;vec2 c=abs(vec2(dot(r,v),dot(r,u))/f)-t;return (1.-smoothstep(-b,b,c.x))*(1.-smoothstep(-b,b,c.y));}
+    vec3 estudio(vec3 r){vec3 c=mix(vec3(.012),vec3(.13,.13,.14),smoothstep(.55,-.9,r.y));
+      c+=vec3(1.)*2.6*caixa(r,normalize(vec3(-.5,-.62,.6)),normalize(vec3(.35,-.75,-.5)),vec2(.42,.2),.12);
+      c+=vec3(.95,.97,1.)*1.7*caixa(r,normalize(vec3(.92,-.12,.36)),normalize(vec3(.1,-1.,-.1)),vec2(.13,.8),.1);
+      c+=vec3(.8,.82,.88)*.8*caixa(r,normalize(vec3(-.25,.9,.35)),normalize(vec3(0.,.35,-.9)),vec2(.7,.14),.14);
+      c+=vec3(.9)*.5*caixa(r,normalize(vec3(.12,-.1,1.)),normalize(vec3(.25,-1.,0.)),vec2(.05,.9),.09);return c;}
+    float acaso(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+    float glitter(vec2 p,vec3 r,float t){vec2 c=floor(p),f=fract(p)-.5;float a=acaso(c),b=acaso(c+7.3);vec2 o=(vec2(b,acaso(c+3.1))-.5)*.5;
+      vec3 d=normalize(vec3(a-.5,b-.5,.9));float pisca=pow(max(dot(normalize(r+vec3(sin(t+a*40.)*.25,cos(t*.8+b*40.)*.25,0.)),d),0.),38.);
+      pisca+=.75*pow(.5+.5*sin(t*(.8+b)+a*60.),14.)*step(.6,b);return pisca*(1.-smoothstep(.1,.42,length(f-o)))*step(.35,a);}
+    void main(){vec3 n=normalize(N),v=normalize(vec3(0.,0.,760.)-P),r=reflect(-v,n);
+      float chave=max(dot(n,normalize(vec3(-.42,-.62,.66))),0.),cheia=max(dot(n,normalize(vec3(.85,.05,.5))),0.),ceu=.5-.5*n.y;
+      float perto=nz>.97?30.:peca(-q*lado);
+      float sombra=mix(.42,1.,smoothstep(-2.,30.,perto));sombra=mix(sombra,1.,smoothstep(.5,.98,normalize(N).z));
+      vec3 luz=mix(vec3(.07),vec3(.26,.27,.3),ceu)+vec3(1.,.985,.96)*chave*.76+vec3(.7,.75,.9)*cheia*.28;
+      float fr=.045+.75*pow(1.-max(dot(n,v),0.),5.);
+      float frente=smoothstep(.9,.999,abs(nz)),fundo=smoothstep(0.,1.,prof);
+      vec3 c=cor*luz*sombra*mix(mix(1.,.62,fundo),mix(1.06,.92,smoothstep(-110.,110.,q.y)),frente)+estudio(r)*(fr+.05*(1.-frente))*mix(.5,1.,sombra);
+      float f=(q.x*.8+q.y*.6-brilho)/20.;c+=mix(vec3(1.),cor,.35)*(exp(-f*f)*.2+exp(-pow(f-2.2,2.)*6.)*.1)*frente;
+      c+=vec3(1.)*pow(max(dot(r,normalize(vec3(-.42,-.62,.66))),0.),60.)*.14;
+      if(metal>.5){float g=glitter(q*.62,r,tempo)+.7*glitter(q*1.05+20.,r,tempo*1.3);
+        c=cor*luz*sombra+estudio(r)*(.085+.8*pow(1.-max(dot(n,v),0.),4.)+.34*(1.-frente))*mix(.4,1.,sombra)+vec3(.95,.97,1.)*g*1.7*frente+vec3(.9)*exp(-f*f)*.1*frente;}
+      c=pow(clamp(c,0.,1.),vec3(1./2.2));
+      c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;gl_FragColor=vec4(c,1.);}`;
+  const chao = comum + `varying vec2 q;void main(){vec2 p=q-vec2(24.,32.);float d=min(peca(p),peca(-p));
+      float a=.5*(1.-smoothstep(-20.,34.,d))+.12*(1.-smoothstep(0.,80.,d));gl_FragColor=vec4(vec3(0.)*a,a);}`;
+  const programa = f => {
+    const p = gl.createProgram();
+    for (const [tipo, fonte] of [[gl.VERTEX_SHADER, vertice], [gl.FRAGMENT_SHADER, f]]) { const x = gl.createShader(tipo); gl.shaderSource(x, fonte); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS) && !gl.isContextLost()) console.warn(gl.getShaderInfoLog(x)); gl.attachShader(p, x); }
+    gl.bindAttribLocation(p, 0, 'pos'); gl.bindAttribLocation(p, 1, 'nor'); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return null;
+    return { p, u: Object.fromEntries(['gira', 'escala', 'lado', 'vao', 'cor', 'brilho', 'metal', 'tempo'].map(n => [n, gl.getUniformLocation(p, n)])) };
+  };
+  const pPeca = programa(peca), pChao = programa(chao);
+  if (!pPeca || !pChao) return null;
+  const malha = malhaDaLogo(), Z = -96, X = 250, parede = [-X, -X, X, -X, -X, X, X, -X, X, X, -X, X];
+  const dados = new Float32Array(malha.length + 36); dados.set(malha);
+  for (let i = 0; i < 6; i++) dados.set([parede[i * 2], parede[i * 2 + 1], Z, 0, 0, 1], malha.length + i * 6);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, dados, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 0);
+  const linear = c => c.map(v => Math.pow(v / 255, 2.2)), total = malha.length / 6;
+  return {
+    vivo: () => !gl.isContextLost(),
+    desenhar(sa, ca, sb, cb, vao, e, larg, alt, cores, brilho, tempo) {
+      gl.viewport(0, 0, tela.width, tela.height); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      const m = [ca, sa * sb, -sa * cb, 0, cb, sb, sa, -ca * sb, ca * cb], esc = [e * 2 / larg, e * 2 / alt];
+      const usar = (x, lado) => { gl.useProgram(x.p); gl.uniformMatrix3fv(x.u.gira, false, m); gl.uniform2fv(x.u.escala, esc); gl.uniform1f(x.u.vao, vao); gl.uniform1f(x.u.lado, lado); };
+      gl.disable(gl.DEPTH_TEST); usar(pChao, 2); gl.drawArrays(gl.TRIANGLES, total, 6);
+      gl.enable(gl.DEPTH_TEST);
+      // a malha é a metade esquerda; girada meia volta, vira a direita
+      for (const [giroPeca, cor] of [[1, cores.negra], [-1, cores.dir]]) { usar(pPeca, giroPeca); gl.uniform1f(pPeca.u.brilho, brilho); gl.uniform1f(pPeca.u.metal, giroPeca > 0 ? 1 : 0); gl.uniform1f(pPeca.u.tempo, tempo); gl.uniform3fv(pPeca.u.cor, linear(cor)); gl.drawArrays(gl.TRIANGLES, 0, total); }
+    }
+  };
+}
 function simbolo(tela) {
   const c = tela.getContext('2d'), area = tela.parentElement, botao = area.querySelector('.toque'), parede = area.classList.contains('heroi');
+  let nitida = document.createElement('canvas'), motor = null, nitidez = 0, media = 16, contados = 0, antes = 0, decidido = false, quieto = false;
+  nitida.className = 'nitida'; nitida.setAttribute('aria-hidden', 'true');
+  // só prepara a placa de vídeo quando esta logo aparece pela primeira vez
+  let preparada = false;
+  const preparar = () => { if (preparada) return; preparada = true; try { motor = motorDaLogo(nitida); } catch {} if (motor) { tela.after(nitida); medir(); } };
+  nitida.addEventListener('webglcontextlost', () => { motor = null; nitida.remove(); desenhar(performance.now()); });
+  const poeira = Array.from({ length: parede ? 170 : 70 }, () => [Math.random(), Math.random(), Math.random(), Math.random()]);
   let W, H, cx, cy, e, cores, visivel = false, ultimo = 0, puxando = null, rodando = 0;
   let proximo = 0, sozinho = false;   // de tempos em tempos as metades se soltam e se encaixam sem ninguém tocar
   let rx = 0, ry = 0, vx = 0, vy = 0, vao = parado.matches ? 0 : 70, vv = 0;
-  const lerCores = () => { const s = getComputedStyle(document.documentElement); cores = Object.fromEntries(['abre', 'esq', 'dir'].map(n => [n, rgb(s.getPropertyValue('--' + n))])); };
+  const lerCores = () => { const s = getComputedStyle(document.documentElement); cores = Object.fromEntries(['abre', 'esq', 'dir', 'negra'].map(n => [n, rgb(s.getPropertyValue('--' + n))])); };
   function medir() {
     const r = area.getBoundingClientRect(), b = botao.getBoundingClientRect(), q = Math.min(devicePixelRatio || 1, 2);
     if (!r.width) return;
     W = r.width; H = r.height; tela.width = W * q; tela.height = H * q; c.setTransform(q, 0, 0, q, 0, 0);
-    cx = b.left - r.left + b.width / 2; cy = b.top - r.top + b.height / 2; e = b.height / 212; desenhar(performance.now());
+    cx = b.left - r.left + b.width / 2; cy = b.top - r.top + b.height / 2; e = b.height / 212;
+    if (motor) { // desenha maior do que aparece e reduz: é isso que deixa as bordas lisas, mesmo em tela comum
+      nitidez ||= limitar((devicePixelRatio || 1) * 2, 2, 3); const l = Math.round(500 * e), a = Math.round(570 * e);
+      nitida.width = l * nitidez; nitida.height = a * nitidez; nitida.style.cssText = `width:${l}px;height:${a}px;left:${cx - l / 2}px;top:${cy - a / 2}px`;
+    }
+    desenhar(performance.now());
   }
   function desenhar(t) {
     if (!W) return;
@@ -147,10 +249,14 @@ function simbolo(tela) {
     const ver = (x, y, z) => { const [X, Y, Z] = girar(x, y, z), s = F / (F - Z); return [cx + X * s * e, cy + Y * s * e, Z]; };
     const forma = pts => { c.beginPath(); for (const p of pts) c.lineTo(p[0], p[1]); c.closePath(); };
     c.clearRect(0, 0, W, H);
-    if (parede) for (const [z, x, l, f] of [[-420, -330, 150, .035], [-300, 60, 210, .055], [-190, 420, 90, .085]]) {
-      c.fillStyle = tom(cores.abre, f); forma([[x - 900, -900], [x + l - 900, -900], [x + l + 900, 900], [x + 900 - 0, 900]].map(p => ver(p[0], p[1], z))); c.fill();
+    for (const [x, y, z, v] of poeira) { // glitter solto no ar: some e brilha
+      const pisca = vida ? Math.pow(.5 + .5 * Math.sin(t / 1000 * (.5 + v) + x * 50), 6) : .35, tam = .5 + z * 1.1;
+      c.globalAlpha = pisca * (.25 + z * .65); c.fillStyle = '#eef0f6';
+      c.fillRect((x + ry * z * .05 + 1) % 1 * W, (y - t / 1e5 * (.4 + z) % 1 + 1) % 1 * H, tam, tam);
     }
-    const g = Math.max(0, vao) + (1 + Math.sin(t / 1700)) * 1.4 * vida, fundo = 34;
+    c.globalAlpha = 1;
+    const g = Math.max(0, vao) + (1 + Math.sin(t / 1700)) * 1.4 * vida, fundo = FUNDO;
+    if (motor) return motor.desenhar(sa, ca, sb, cb, g, e, nitida.width / nitidez, nitida.height / nitidez, cores, vida ? (t % 6500) / 6500 * 1100 - 300 : -900, t % 1e6 / 1000);
     const partes = pecas.map(m => ({ ...m, p: m.p.map(([x, y]) => [x + m.k * g, y + m.k * g]) }));
     c.fillStyle = 'rgba(0,0,0,.26)'; c.beginPath();
     for (const m of partes) m.p.forEach(([x, y], i) => { const q = ver(x + 26, y + 34, -96); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); });
@@ -170,7 +276,19 @@ function simbolo(tela) {
   }
   function passo(t) {
     rodando = 0; if (!visivel || document.hidden) return;
-    const dt = Math.min(.033, (t - ultimo) / 1000 || .016); ultimo = t;
+    const dt = Math.min(.033, (t - ultimo) / 1000 || .016);
+    if (motor && !decidido && !pausado && t - ultimo < 200) {
+      media += (Math.min(50, t - ultimo) - media) * .06;
+      if (++contados > (media > 36 ? 18 : 60)) {
+        if (media > 26) { // lento: tenta com menos pontos; se não ajudar, o limite é do aparelho e a nitidez volta
+          const ajudou = !antes || media < antes * .85;
+          if (!ajudou || nitidez === 1) { decidido = true; if (media > 45) { motor = null; nitida.remove(); } else if (!ajudou) { nitidez = 0; medir(); } }
+          else { antes = media; nitidez = media > 36 ? 1 : Math.max(1, nitidez * .6); medir(); }
+          contados = 0;
+        } else if (contados > 400) decidido = true;
+      }
+    }
+    ultimo = t;
     if (puxando) { sozinho = false; proximo = t + 5000; }
     proximo ||= t + 3200;
     if (t > proximo && saida < .1 && !pausado) { proximo = t + 5200; sozinho = true; vv = 640; vy += 1.6; }
@@ -181,7 +299,9 @@ function simbolo(tela) {
       if (vv < -90) { if (!sozinho) { if (!parede || saida < .1) som('encaixe'); navigator.userActivation?.hasBeenActive && navigator.vibrate?.(12); } vx += .5; vy -= .7; }
       vao = 0; vv = Math.abs(vv) > 60 ? -vv * .26 : 0;
     }
-    desenhar(t); rodando = requestAnimationFrame(passo);
+    if (!(pausado && quieto)) desenhar(t);
+    quieto = !puxando && Math.abs(vv) + Math.abs(vx) + Math.abs(vy) + Math.abs(ax - rx) + Math.abs(ay - ry) + vao < .02;   // pausada e parada: nem redesenha
+    rodando = requestAnimationFrame(passo);
   }
   const acordar = () => { if (aberto && visivel && !rodando && !parado.matches) { ultimo = performance.now(); rodando = requestAnimationFrame(passo); } };
   botao.onpointerdown = ev => { if (!parado.matches) { puxando = { x0: ev.clientX, y0: ev.clientY, x: ry, y: rx, vao: 7 }; botao.setPointerCapture(ev.pointerId); } };
@@ -192,7 +312,7 @@ function simbolo(tela) {
   };
   botao.onpointerup = botao.onpointercancel = () => { puxando = null; };
   botao.onclick = () => { if (vao < 14 && saida < .1) { sozinho = false; vv = 620; } };   // um toque, ou Enter, também separa e encaixa
-  new IntersectionObserver(es => { visivel = es.at(-1).isIntersecting; acordar(); }).observe(area);
+  new IntersectionObserver(es => { visivel = es.at(-1).isIntersecting; if (visivel) preparar(); acordar(); }).observe(area);
   document.addEventListener('visibilitychange', acordar); addEventListener('noah:aberto', acordar);
   new ResizeObserver(medir).observe(area);
   new MutationObserver(() => { lerCores(); desenhar(performance.now()); }).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
@@ -403,3 +523,9 @@ for (const img of document.querySelectorAll('.pilha img')) {
   img.addEventListener('load', chegou, { once: true });
   img.addEventListener('error', chegou, { once: true });
 }
+
+/* ---------- Luz que segue o mouse sobre cartões e botões ---------- */
+addEventListener('pointermove', e => {
+  const a = e.pointerType === 'mouse' && e.target.closest?.('.botao,.cartas li,#ias a,#roteador,.tela,.ordem,.escolha button,.op span'); if (!a) return;
+  const r = a.getBoundingClientRect(); a.style.setProperty('--mx', e.clientX - r.left + 'px'); a.style.setProperty('--my', e.clientY - r.top + 'px');
+}, { passive: true });
