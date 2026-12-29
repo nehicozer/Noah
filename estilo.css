@@ -19,7 +19,7 @@ img,canvas{display:block;max-width:100%}
 button,textarea{font:inherit;color:inherit}
 svg{fill:currentColor}
 :focus-visible{outline:3px solid currentColor;outline-offset:3px}
-.pular{position:absolute;left:-999px}.pular:focus{left:90px;top:14px;background:#fff;padding:10px;z-index:9}
+.pular{position:absolute;left:-999px;width:1px;height:1px;overflow:clip}.pular:focus{left:0;width:auto;height:auto;background:#fff;padding:10px;z-index:9;color:var(--abre);font-weight:700}
 .faixa,header{width:min(1320px,100%);margin-inline:auto;padding-inline:clamp(16px,3.4vw,44px)}
 
 /* Topo e abas. No celular as abas descem para o pé da tela, perto do polegar */
@@ -53,7 +53,7 @@ header nav [aria-current]{color:var(--guia-t)}
 .atlas .botao{--f:var(--luz);--ft:var(--luz-t)}
 .acoes{display:flex;flex-wrap:wrap;gap:14px 18px;margin:26px 0 0}
 
-.alto{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer}.alto svg{width:24px;height:24px}
+.alto{display:grid;place-items:center;flex:none;width:48px;height:48px;padding:0;border:0;background:none;cursor:pointer;position:relative}.alto svg{width:24px;height:24px;transition:transform .2s}.alto:hover svg{transform:scale(1.1)}
 .alto[aria-pressed=true] .corte,.alto[aria-pressed=false] .onda{display:none}
 
 /* Vistas: uma por aba */
