@@ -337,3 +337,49 @@ header{transition:top .22s cubic-bezier(.2,.7,.2,1),background-color .3s,color .
 /* a quarta tela da pilha espera invisível, já carregada */
 .pilha figure.fundo{opacity:0}.pilha figure{transition:transform .6s var(--trilho),opacity .4s}
 @media(max-width:480px){.escolha{gap:6px}.escolha button{padding:6px 13px}}
+
+/* ---------- Computador: medidas pensadas para 1920x1080 ---------- */
+@media(min-width:861px) and (min-height:501px){
+  :root{--lado:max(var(--m),calc(50vw - 500px))}
+  body{font-size:15px}
+  header{height:60px}.simbolo{height:40px;width:34px}.simbolo svg{height:26px}
+  header nav a{min-height:38px;padding:0 12px;font-size:14px}.alto{width:38px;height:38px}.alto svg{width:20px;height:20px}
+  .botao{--d:4px;min-height:42px;padding:6px 18px;font-size:14px}
+  .botao::before{clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))}
+  .botao::after{clip-path:polygon(0 0,calc(100% - 12px - var(--d)) 0,100% calc(12px + var(--d)),100% 100%,calc(12px + var(--d)) 100%,0 calc(100% - 12px - var(--d)))}
+  .acoes{margin-top:20px;gap:12px 14px}
+  .heroi{height:min(100svh,580px);min-height:440px;margin-top:-60px}
+  .heroi .toque{top:27%;height:min(50%,270px);right:calc(var(--lado) + 40px)}
+  .fala{width:500px}h1{font-size:46px;line-height:1}h1 span{display:inline-block}
+  .fala p{font-size:16px;margin-top:16px}
+  h2{font-size:32px}h3{font-size:17px;margin-bottom:12px}
+  .quadro{height:min(100svh,540px);min-height:440px;padding:64px var(--lado) 48px;gap:22px 48px;grid-template-columns:270px minmax(0,1fr)}
+  .quadro h2{font-size:36px}.ato-texto p{font-size:15px;margin-bottom:16px}
+  .tv-tela{width:min(100cqw,177cqh,620px)}
+  .baralho{gap:16px;grid-template-rows:auto minmax(0,250px);align-content:center}
+  .pedido{padding:10px 16px;font-size:16px}.cartas{gap:12px}.cartas li{padding:12px}.cartas b{font-size:16px}.cartas span{font-size:13px}
+  .corre{padding-block:56px}.letreiro{font-size:72px;margin-bottom:28px}.corre h2{font-size:24px}.corre .faixa{align-items:center}
+  .espiar{height:min(100svh,460px);min-height:400px}.segredo h2{font-size:58px}.segredo p{font-size:16px;margin:10px 0}
+  .play,.atlas,.opiniao,.sobre{padding-block:32px 64px;min-height:calc(100svh - 60px)}
+  .cabeca{gap:10px;margin-bottom:10px}.cabeca .gigante{font-size:52px;line-height:.95}.cabeca p{font-size:15px}
+  .sub{margin-bottom:24px}.sub a{min-height:40px;padding:0 14px;font-size:14px;border-bottom-width:3px}
+  .tela{padding:16px}.tela-topo{margin-bottom:14px}.tela-topo button{min-height:36px;padding:4px 13px;font-size:13px}
+  #peles button{width:34px}#peles i{width:18px;height:18px}
+  #grade{gap:12px;min-height:290px}.jogo{aspect-ratio:16/9.500}.jogo b{padding:26px 10px 8px;font-size:14px}.jogo small{font-size:12px;padding:2px 8px}
+  .jogo[tabindex="0"]{outline-width:3px}.dicas{margin-top:14px;font-size:13px}kbd{font-size:12px}
+  .pilha{width:min(560px,84%,80vh);margin-top:56px}.mostra{gap:16px}.escolha button{min-height:38px;padding:4px 13px;font-size:14px}
+  .dupla{gap:32px 56px}.lista{font-size:15px}.lista li{padding:9px 0}.nota,.baixar p{font-size:14px}
+  .mesa{gap:24px 72px}#roteador{padding:20px}#roteador label{font-size:17px}textarea{font-size:15px;padding:10px 12px}
+  .exemplos{gap:7px}.exemplos button{min-height:36px;padding:3px 12px;font-size:13px}
+  #ias{gap:10px}#ias a{min-height:86px;padding:10px;gap:8px}#ias b{font-size:14px}#ias span{font-size:12.500px}#fios{stroke-width:3}
+  .ordem{margin-top:22px;padding:16px 20px}#etapas button{min-height:38px;font-size:14px}
+  .opiniao h2,.sobre h2{font-size:32px;margin-bottom:16px}.opiniao p,.sobre p{font-size:15px}
+  #recado{gap:18px}#recado label[for]{margin-bottom:-10px}.op span{min-height:38px;padding:4px 14px;font-size:14px}
+  .peca{height:300px}.deriva{width:360px}
+  footer{padding-block:20px 22px}footer p,#pausar{font-size:13px}
+}
+/* tablet: o dedo precisa de alvos maiores que o mouse */
+@media(min-width:861px) and (min-height:501px) and (pointer:coarse){
+  header nav a,.botao,.sub a,.tela-topo button,.escolha button,.exemplos button,#etapas button,.op span{min-height:44px}
+  .alto,#peles button{width:44px;height:44px}
+}
