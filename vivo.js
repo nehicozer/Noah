@@ -127,7 +127,7 @@ const tom = (c, f) => `rgb(${c.map((v, i) => Math.round(f < 0 ? v * (1 + f) - [2
 let aberto = false;             // vira true quando o carregamento abre as portas
 let saida = 0;                 // quanto a abertura já rolou, de 0 a 1: as peças se afastam
 const giro = { x: 0, y: 0 };   // inclinação pedida pelo mouse ou pelo aparelho, de -1 a 1
-/* Motor da logo: malha com quinas arredondadas, luz de estúdio, reflexo e sombra suave, na placa de vídeo.
+/* Motor da logo: malha com quinas arredondadas, quinas polidas, faces lisas e sombra suave, na placa de vídeo.
    Sem WebGL, devolve null e vale o desenho simples de simbolo(). */
 const FUNDO = 34, QUINA = 3.6;
 function malhaDaLogo() {
@@ -161,29 +161,21 @@ function motorDaLogo(tela) {
   const vertice = `precision highp float;attribute vec3 pos,nor;uniform mat3 gira;uniform vec2 escala;uniform float lado,vao;varying vec3 P,N;varying vec2 q;varying float nz,prof;
     void main(){vec3 o=lado>1.5?pos:vec3((pos.xy-vao)*lado,pos.z);q=o.xy;nz=nor.z;prof=-pos.z/34.;P=gira*o;N=gira*vec3(nor.xy*lado,nor.z);
       float d=760.-P.z;gl_Position=vec4(P.x*escala.x,-P.y*escala.y,(2.5333*d-1625.33)/760.,d/760.);}`;
-  const peca = comum + `uniform vec3 cor;uniform float lado,brilho,metal,tempo;varying vec3 P,N;varying vec2 q;varying float nz,prof;
+  const peca = comum + `uniform vec3 cor;uniform float lado,metal;varying vec3 P,N;varying vec2 q;varying float nz,prof;
     float caixa(vec3 r,vec3 d,vec3 u,vec2 t,float b){vec3 v=cross(d,u);float f=dot(r,d);if(f<=0.)return 0.;vec2 c=abs(vec2(dot(r,v),dot(r,u))/f)-t;return (1.-smoothstep(-b,b,c.x))*(1.-smoothstep(-b,b,c.y));}
     vec3 estudio(vec3 r){vec3 c=mix(vec3(.012),vec3(.13,.13,.14),smoothstep(.55,-.9,r.y));
       c+=vec3(1.)*2.6*caixa(r,normalize(vec3(-.5,-.62,.6)),normalize(vec3(.35,-.75,-.5)),vec2(.42,.2),.12);
       c+=vec3(.95,.97,1.)*1.7*caixa(r,normalize(vec3(.92,-.12,.36)),normalize(vec3(.1,-1.,-.1)),vec2(.13,.8),.1);
       c+=vec3(.8,.82,.88)*.8*caixa(r,normalize(vec3(-.25,.9,.35)),normalize(vec3(0.,.35,-.9)),vec2(.7,.14),.14);
       c+=vec3(.9)*.5*caixa(r,normalize(vec3(.12,-.1,1.)),normalize(vec3(.25,-1.,0.)),vec2(.05,.9),.09);return c;}
-    float acaso(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-    float glitter(vec2 p,vec3 r,float t){vec2 c=floor(p),f=fract(p)-.5;float a=acaso(c),b=acaso(c+7.3);vec2 o=(vec2(b,acaso(c+3.1))-.5)*.5;
-      vec3 d=normalize(vec3(a-.5,b-.5,.9));float pisca=pow(max(dot(normalize(r+vec3(sin(t+a*40.)*.25,cos(t*.8+b*40.)*.25,0.)),d),0.),38.);
-      pisca+=.75*pow(.5+.5*sin(t*(.8+b)+a*60.),14.)*step(.6,b);return pisca*(1.-smoothstep(.1,.42,length(f-o)))*step(.35,a);}
     void main(){vec3 n=normalize(N),v=normalize(vec3(0.,0.,760.)-P),r=reflect(-v,n);
       float chave=max(dot(n,normalize(vec3(-.42,-.62,.66))),0.),cheia=max(dot(n,normalize(vec3(.85,.05,.5))),0.),ceu=.5-.5*n.y;
       float perto=nz>.97?30.:peca(-q*lado);
       float sombra=mix(.42,1.,smoothstep(-2.,30.,perto));sombra=mix(sombra,1.,smoothstep(.5,.98,normalize(N).z));
       vec3 luz=mix(vec3(.07),vec3(.26,.27,.3),ceu)+vec3(1.,.985,.96)*chave*.76+vec3(.7,.75,.9)*cheia*.28;
-      float fr=.045+.75*pow(1.-max(dot(n,v),0.),5.);
-      float frente=smoothstep(.9,.999,abs(nz)),fundo=smoothstep(0.,1.,prof);
-      vec3 c=cor*luz*sombra*mix(mix(1.,.62,fundo),mix(1.06,.92,smoothstep(-110.,110.,q.y)),frente)+estudio(r)*(fr+.05*(1.-frente))*mix(.5,1.,sombra);
-      float f=(q.x*.8+q.y*.6-brilho)/20.;c+=mix(vec3(1.),cor,.35)*(exp(-f*f)*.2+exp(-pow(f-2.2,2.)*6.)*.1)*frente;
-      c+=vec3(1.)*pow(max(dot(r,normalize(vec3(-.42,-.62,.66))),0.),60.)*.14;
-      if(metal>.5){float g=glitter(q*.62,r,tempo)+.7*glitter(q*1.05+20.,r,tempo*1.3);
-        c=cor*luz*sombra+estudio(r)*(.085+.8*pow(1.-max(dot(n,v),0.),4.)+.34*(1.-frente))*mix(.4,1.,sombra)+vec3(.95,.97,1.)*g*1.7*frente+vec3(.9)*exp(-f*f)*.1*frente;}
+      float fr=.045+.75*pow(1.-max(dot(n,v),0.),5.),frente=smoothstep(.9,.999,abs(nz)),fundo=smoothstep(0.,1.,prof);
+      vec3 c=metal>.5?cor*luz*sombra+estudio(r)*(.05+.8*pow(1.-max(dot(n,v),0.),4.)+.3*(1.-frente))*mix(.4,1.,sombra)
+        :cor*luz*sombra*mix(mix(1.,.62,fundo),mix(1.06,.92,smoothstep(-110.,110.,q.y)),frente)+estudio(r)*(fr*.6+.05*(1.-frente))*mix(.5,1.,sombra);
       c=pow(clamp(c,0.,1.),vec3(1./2.2));
       c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;gl_FragColor=vec4(c,1.);}`;
   const chao = comum + `varying vec2 q;void main(){vec2 p=q-vec2(24.,32.);float d=min(peca(p),peca(-p));
@@ -193,7 +185,7 @@ function motorDaLogo(tela) {
     for (const [tipo, fonte] of [[gl.VERTEX_SHADER, vertice], [gl.FRAGMENT_SHADER, f]]) { const x = gl.createShader(tipo); gl.shaderSource(x, fonte); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS) && !gl.isContextLost()) console.warn(gl.getShaderInfoLog(x)); gl.attachShader(p, x); }
     gl.bindAttribLocation(p, 0, 'pos'); gl.bindAttribLocation(p, 1, 'nor'); gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return null;
-    return { p, u: Object.fromEntries(['gira', 'escala', 'lado', 'vao', 'cor', 'brilho', 'metal', 'tempo'].map(n => [n, gl.getUniformLocation(p, n)])) };
+    return { p, u: Object.fromEntries(['gira', 'escala', 'lado', 'vao', 'cor', 'metal'].map(n => [n, gl.getUniformLocation(p, n)])) };
   };
   const pPeca = programa(peca), pChao = programa(chao);
   if (!pPeca || !pChao) return null;
@@ -206,14 +198,14 @@ function motorDaLogo(tela) {
   const linear = c => c.map(v => Math.pow(v / 255, 2.2)), total = malha.length / 6;
   return {
     vivo: () => !gl.isContextLost(),
-    desenhar(sa, ca, sb, cb, vao, e, larg, alt, cores, brilho, tempo) {
+    desenhar(sa, ca, sb, cb, vao, e, larg, alt, cores) {
       gl.viewport(0, 0, tela.width, tela.height); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       const m = [ca, sa * sb, -sa * cb, 0, cb, sb, sa, -ca * sb, ca * cb], esc = [e * 2 / larg, e * 2 / alt];
       const usar = (x, lado) => { gl.useProgram(x.p); gl.uniformMatrix3fv(x.u.gira, false, m); gl.uniform2fv(x.u.escala, esc); gl.uniform1f(x.u.vao, vao); gl.uniform1f(x.u.lado, lado); };
       gl.disable(gl.DEPTH_TEST); usar(pChao, 2); gl.drawArrays(gl.TRIANGLES, total, 6);
       gl.enable(gl.DEPTH_TEST);
       // a malha é a metade esquerda; girada meia volta, vira a direita
-      for (const [giroPeca, cor] of [[1, cores.negra], [-1, cores.dir]]) { usar(pPeca, giroPeca); gl.uniform1f(pPeca.u.brilho, brilho); gl.uniform1f(pPeca.u.metal, giroPeca > 0 ? 1 : 0); gl.uniform1f(pPeca.u.tempo, tempo); gl.uniform3fv(pPeca.u.cor, linear(cor)); gl.drawArrays(gl.TRIANGLES, 0, total); }
+      for (const [giroPeca, cor] of [[1, cores.negra], [-1, cores.dir]]) { usar(pPeca, giroPeca); gl.uniform1f(pPeca.u.metal, giroPeca > 0 ? 1 : 0); gl.uniform3fv(pPeca.u.cor, linear(cor)); gl.drawArrays(gl.TRIANGLES, 0, total); }
     }
   };
 }
@@ -256,7 +248,7 @@ function simbolo(tela) {
     }
     c.globalAlpha = 1;
     const g = Math.max(0, vao) + (1 + Math.sin(t / 1700)) * 1.4 * vida, fundo = FUNDO;
-    if (motor) return motor.desenhar(sa, ca, sb, cb, g, e, nitida.width / nitidez, nitida.height / nitidez, cores, vida ? (t % 6500) / 6500 * 1100 - 300 : -900, t % 1e6 / 1000);
+    if (motor) return motor.desenhar(sa, ca, sb, cb, g, e, nitida.width / nitidez, nitida.height / nitidez, cores);
     const partes = pecas.map(m => ({ ...m, p: m.p.map(([x, y]) => [x + m.k * g, y + m.k * g]) }));
     c.fillStyle = 'rgba(0,0,0,.26)'; c.beginPath();
     for (const m of partes) m.p.forEach(([x, y], i) => { const q = ver(x + 26, y + 34, -96); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); });
@@ -523,9 +515,3 @@ for (const img of document.querySelectorAll('.pilha img')) {
   img.addEventListener('load', chegou, { once: true });
   img.addEventListener('error', chegou, { once: true });
 }
-
-/* ---------- Luz que segue o mouse sobre cartões e botões ---------- */
-addEventListener('pointermove', e => {
-  const a = e.pointerType === 'mouse' && e.target.closest?.('.botao,.cartas li,#ias a,#roteador,.tela,.ordem,.escolha button,.op span'); if (!a) return;
-  const r = a.getBoundingClientRect(); a.style.setProperty('--mx', e.clientX - r.left + 'px'); a.style.setProperty('--my', e.clientY - r.top + 'px');
-}, { passive: true });

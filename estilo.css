@@ -1,8 +1,11 @@
 :root{
   /* Preto. Cores por papel: fundo e texto de cada parte. O azul é só da logo */
-  --azul:#2f6bff;--negra:#0c0c0f;--prata:linear-gradient(180deg,#fbfbfd,#c4c4cd);
-  --abre:#08080a;--abre-t:#ededf1;--esq:#5c5c67;--dir:#2f6bff;--dir-claro:var(--azul);--dir-cor:var(--azul);--play:#0e0e10;--play-t:#ededf1;--titulo:#ededf1;--tela:#17171a;--tela-t:#ededf1;--atlas:#141417;--atlas-t:#ededf1;--luz:#e2e2e8;--luz-t:#0b0b0d;--carta:#1f1f24;--carta-t:#ededf1;--prox:#050506;--prox-t:#ededf1;--op:#0e0e10;--op-t:#ededf1;--bot:#e2e2e8;--bot-t:#0b0b0d;
-  --caixa:#1b1b1f;--caixa-t:#ededf1;--campo:#0b0b0d;--campo-t:#ededf1;--campo-b:#3b3b44;--vez:#e2e2e8;--vez-t:#0b0b0d;
+  --azul:#2f6bff;--negra:#141418;
+  /* Preto piano: espelhado, com o reflexo de borda nítida. Preto metálico: luz larga e grão fino, parado */
+  --piano:radial-gradient(130% 120% at 22% -62%,#ffffff70,#ffffff1f 69%,#fff0 70%),linear-gradient(#0a0a0a,#000);
+  --metal:url(img/metal.webp),linear-gradient(118deg,#161616,#333 34%,#1c1c1c 58%,#282828 82%,#131313);
+  --abre:#0a0a0a;--abre-t:#ededf1;--esq:#5c5c67;--dir:#2f6bff;--dir-claro:var(--azul);--dir-cor:var(--azul);--play:#0d0d0d;--play-t:#ededf1;--titulo:#ededf1;--tela:#1a1a1a;--tela-t:#ededf1;--atlas:#111111;--atlas-t:#ededf1;--luz:#383838;--luz-t:#fff;--carta:#1f1f1f;--carta-t:#ededf1;--prox:#050505;--prox-t:#ededf1;--op:#0d0d0d;--op-t:#ededf1;--bot:#383838;--bot-t:#fff;
+  --caixa:#1a1a1a;--caixa-t:#ededf1;--campo:#0b0b0b;--campo-t:#ededf1;--campo-b:#3f3f3f;--vez:#383838;--vez-t:#fff;
   --m:clamp(22px,14vw - 60px,120px);--lado:max(var(--m),calc(50vw - 540px));
   --fonte:"Noah Texto","Segoe UI",system-ui,sans-serif;--trilho:cubic-bezier(.2,.9,.2,1)}
 *{box-sizing:border-box;min-width:0}
@@ -385,88 +388,74 @@ header{transition:top .22s cubic-bezier(.2,.7,.2,1),background-color .3s,color .
   .alto,#peles button{width:44px;height:44px}
 }
 
-/* ---------- Tema preto: fosco, grafite, cromado e glitter ---------- */
-p{color:color-mix(in srgb,currentColor 74%,transparent)}
+/* ---------- Tema preto: camadas lisas de preto, letras brancas, piano e metálico ----------
+   Do fundo para a frente: #050505, #0a0a0a, #111111, #1a1a1a, #262626, #383838. Acabamentos: --piano e --metal */
+body{color:#fff}
+p{color:color-mix(in srgb,currentColor 84%,transparent)}
 .pedido,#abrindo p,.segredo p{color:inherit}
-/* logo do topo: grafite e azul */
-.simbolo svg{--esq:#6b6b77;--dir:#2f6bff}
-/* cromado nos títulos grandes */
-h1 span,.gigante,.quadro h2,.segredo h2,.corre h2,.opiniao h2,.sobre h2{background:linear-gradient(180deg,#fff 8%,#c6c6ce 42%,#7d7d88 58%,#d9d9e0 88%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;padding-bottom:.14em;margin-bottom:-.14em}
+.simbolo svg{--esq:#5e5e5e;--dir:#2f6bff}
+h1,h2,h3,.gigante,.letreiro span{color:#fff}
 .opiniao h2,.sobre h2{margin-bottom:14px}
-/* glitter no letreiro */
-.letreiro span{background:url(img/glitter.webp) 0 0/220px,url(img/glitter.webp) 90px 40px/170px,linear-gradient(180deg,#84848f,#35353c 55%,#5b5b66);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;padding-bottom:.16em;animation:cintila 1.6s steps(8) infinite}
-@keyframes cintila{to{background-position:220px 110px,-80px 210px,0 0}}
-.pausado .letreiro span{animation-play-state:paused}
-.corre h2{margin-bottom:0}
 
-/* Botões: cápsula cromada, com luz que acompanha o mouse. O secundário é fosco */
-.botao,.botao.claro,.atlas .botao,.a-atlas .botao,.segurar .botao{--f:none;--ft:#0b0b0d}
-.botao{overflow:hidden;border:1.5px solid transparent;border-radius:999px;padding-inline:26px;background:var(--prata) padding-box,linear-gradient(100deg,#fff,#8b8b96 28%,#fff 50%,#777782 76%,#fff) border-box;box-shadow:inset 0 1px 0 #fff,0 0 0 1px #000,0 10px 26px -8px #000,0 0 0 0 #fff0;transition:transform .18s ease-out,box-shadow .25s,filter .25s}
-.botao::before,.botao::after{clip-path:none!important;background:none;transform:none!important}
-.botao::before{inset:0;z-index:-1;background:radial-gradient(90px circle at var(--mx,50%) var(--my,-40%),#fff,#fff0);opacity:0;transition:opacity .25s}
-.botao::after{inset:0;z-index:-1;background:linear-gradient(105deg,#fff0 40%,#fffffff2 50%,#fff0 60%) 130% 0/260% 100% no-repeat;transition:none}
-.botao:hover{transform:translateY(-2px);box-shadow:inset 0 1px 0 #fff,0 0 0 1px #000,0 14px 30px -8px #000,0 0 28px -2px #ffffff59}
-.botao:hover::before{opacity:1}.botao:hover::after{background-position:-60% 0;transition:background-position .7s ease-out}
-.botao:active,.segurar:active .botao{transform:translateY(1px) scale(.98);filter:brightness(.88)}
+/* Botões: cápsula preta em relevo sobre o fundo; o secundário só tem contorno */
+.botao,.botao.claro,.atlas .botao,.a-atlas .botao,.segurar .botao{--f:none;--ft:#fff}
+.botao{overflow:hidden;color:#fff;border:1.5px solid #545454;border-radius:999px;padding-inline:26px;background:var(--piano);box-shadow:0 10px 22px -8px #000;transition:transform .18s ease-out,background-color .2s,border-color .2s}
+.botao::before,.botao::after{display:none}
+.botao:hover{transform:translateY(-2px);border-color:#b5b5b5}
+.botao:active,.segurar:active .botao{transform:translateY(1px) scale(.98);filter:brightness(.8)}
 .botao:focus-visible{outline:3px solid #fff;outline-offset:4px}
-.botao.vazado{color:#ededf1;border:0;background:linear-gradient(180deg,#2c2c32,#19191c);box-shadow:inset 0 1px 0 #ffffff2e,inset 0 0 0 1px #ffffff1a,0 10px 24px -10px #000}
-.botao.vazado::before{display:block;background:radial-gradient(90px circle at var(--mx,50%) var(--my,50%),#ffffff38,#fff0)}
-.botao.vazado::after{display:none}
+.botao.vazado{background:var(--metal);border-color:#3f3f3f}
+.botao.vazado:hover{border-color:#858585}
 
-/* Botões menores: foscos; o escolhido acende em prata */
-.escolha button,.exemplos button,.op span,.tela-topo button:not(#peles button),#etapas button{border:0;border-radius:999px;color:#c9c9d1;background:linear-gradient(180deg,#2a2a30,#1c1c20);box-shadow:inset 0 1px 0 #ffffff21,inset 0 0 0 1px #ffffff14;transition:color .2s,filter .2s,transform .16s}
-:is(.escolha button,.exemplos button,.op span,.tela-topo button:not(#peles button),#etapas button):hover{color:#fff;filter:brightness(1.3);text-decoration:none}
-.escolha [aria-pressed=true],.op :checked+span,#etapas [aria-pressed=true]{color:#0b0b0d!important;background:var(--prata);box-shadow:inset 0 1px 0 #fff,0 6px 16px -6px #000}
-#abas [aria-pressed=true]{color:var(--pele-t)!important;background:var(--pele)!important}
-#peles button{background:none!important}#peles i{transform:none;border-radius:50%;clip-path:none!important;box-shadow:inset 0 1px 1px #fff8}
+/* Botões menores: o escolhido sobe um tom e ganha contorno branco */
+.escolha button,.exemplos button,.op span,.tela-topo button:not(#peles button),#etapas button{border:0;border-radius:999px;color:#fff;background:#262626;box-shadow:inset 0 0 0 1px #383838;transition:background-color .2s,box-shadow .2s,transform .16s}
+:is(.escolha button,.exemplos button,.op span,.tela-topo button:not(#peles button),#etapas button):hover{background:#303030;text-decoration:none}
+.escolha [aria-pressed=true],.op :checked+span,#etapas [aria-pressed=true]{color:#fff!important;background:var(--piano);box-shadow:inset 0 0 0 1.5px #757575}
+#abas [aria-pressed=true]{color:var(--pele-t)!important;background:var(--pele)!important;box-shadow:inset 0 0 0 1.5px #757575}
+#peles button{background:none!important}#peles i{transform:none;border-radius:50%;clip-path:none!important}
 #etapas{gap:6px}.op :focus-visible+span{outline-color:#fff}
 
 /* Abas */
 header nav [aria-current]{color:#fff}
-.guia,body .guia{clip-path:none;border-radius:999px;background:linear-gradient(180deg,#34343b,#1e1e22)!important;box-shadow:inset 0 1px 0 #ffffff33,inset 0 0 0 1px #ffffff14,0 6px 18px -8px #000}
-header nav a{color:#a9a9b3}header nav a:hover{color:#fff;text-decoration:none}
+.guia,body .guia{clip-path:none;border-radius:999px;background:var(--piano)!important;box-shadow:inset 0 0 0 1px #545454}
+header nav a{color:#c4c4cc}header nav a:hover{color:#fff;text-decoration:none}
 
-/* Cartões em grafite fosco */
-.tela,#roteador,.ordem,#ias a,.cartas li,.pedido,.pilha figure{border-radius:16px;box-shadow:inset 0 1px 0 #ffffff1f,inset 0 0 0 1px #ffffff12,0 24px 50px -24px #000}
-.tela,#roteador,.ordem{background:linear-gradient(170deg,#212126,#131316 60%)}
+/* Cartões: um tom acima do fundo onde estão */
+.tela,#roteador,.ordem,#ias a,.cartas li,.pedido,.pilha figure{border-radius:16px;box-shadow:0 20px 40px -22px #000}
+.tela,#roteador,.ordem{background:url(img/metal.webp),linear-gradient(118deg,#141414,#262626 30%,#161616 62%,#1f1f1f)}
 .tela{overflow:hidden}.cartas li,#ias a{border-radius:14px}
-.cartas li,#ias a{background:radial-gradient(160px circle at var(--mx,50%) var(--my,-60%),#ffffff24,#fff0),linear-gradient(170deg,#29292f,#17171a);transition:color .25s,transform .45s var(--trilho),box-shadow .3s}
-.cartas span,#ias span{color:#a9a9b3}
-.pedido{background:linear-gradient(180deg,#0f0f11,#060607);color:#fff}
-.cartas li.foco,#ias .acesa a{color:#0b0b0d;background:var(--prata);box-shadow:inset 0 1px 0 #fff,0 0 34px -6px #ffffff59}
-.cartas li.foco span,#ias .acesa a span{color:#33333a}
-#fios{stroke:#d5d5dd;stroke-width:2}
-textarea{border:0;border-radius:12px;box-shadow:inset 0 2px 8px #000a,inset 0 0 0 1px #ffffff24}
-textarea::placeholder{color:#8a8a95}
+.cartas li,#ias a{color:#fff;background:var(--metal);transition:transform .45s var(--trilho)}
+.cartas span,#ias span{color:#c4c4cc}
+.pedido{background:var(--piano);color:#fff}
+.cartas li.foco,#ias .acesa a{color:#fff;background:var(--piano);box-shadow:inset 0 0 0 1.5px #757575}
+.cartas li.foco span,#ias .acesa a span{color:#e6e6ea}
+#fios{stroke:#757575;stroke-width:2}
+.sub{border-color:#262626}.sub [aria-current]{border-color:#757575}
+.lista li{border-color:#262626}.lista li::before{background:#5e5e5e}
+.jogo[tabindex="0"]{outline-color:#858585}#peles [aria-pressed=true] i{outline-color:#858585}
+textarea{border:0;border-radius:12px;box-shadow:inset 0 0 0 1px #383838}
+textarea::placeholder{color:#9a9aa5}
 .pilha figure{overflow:hidden}.pilha img{border-radius:16px}
-.tv-tela{border-radius:14px;box-shadow:0 0 0 1px #ffffff26,0 0 0 7px #0a0a0b,0 0 0 8px #ffffff1c,0 40px 70px -20px #000}.tv-tela img{border-radius:14px}
-.tv-tela i{border-radius:4px}
-.jogo{border-radius:10px}.jogo small{border-radius:0 0 8px 0;background:#0b0b0dcc}.jogo svg{border-radius:50%;fill:#fff}
+.tv-tela{border-radius:14px;box-shadow:0 0 0 8px #050505,0 0 0 9px #2b2b2b,0 36px 60px -20px #000}.tv-tela img{border-radius:14px}
+.tv-tela i{border-radius:4px;background:#111111}
+.jogo{border-radius:10px}.jogo small{border-radius:0 0 8px 0;background:#0b0b0bcc}.jogo svg{border-radius:50%;fill:#fff}
 
-/* Tudo em preto e branco; a cor aparece só onde o controle, o mouse ou o dedo está */
-.jogo canvas,.tv-tela img,.tv-tela b{filter:grayscale(1) contrast(1.06);transition:filter .45s}
-.jogo[tabindex="0"] canvas,.jogo:hover canvas,.tv-tela b.foco,.tv:hover img,.tv:hover b{filter:none}
+/* A cor do site mora nas telas dos programas */
 .tv-tela b.foco{outline-color:#fff}
-.pilha figure:not([style*="--k: 0"]):not([style*="--k:0"]) img{filter:grayscale(1)}
 
-/* Fundos: cada parte num tom de preto, com uma luz baixa */
-.heroi{background:url(img/fosco.webp),linear-gradient(#08080a00 72%,#08080a),radial-gradient(300px 260px at calc(100% - var(--lado) - 90px) 50%,#2f6bff30,#2f6bff00),radial-gradient(700px 480px at calc(100% - var(--lado) - 150px) 48%,#34343b,#17171a 50%,#08080a)}
-.sobre{background:url(img/fosco.webp),radial-gradient(260px 230px at calc(100% - var(--lado) - 190px) 190px,#2f6bff2b,#2f6bff00),radial-gradient(700px 460px at calc(100% - var(--lado) - 230px) 190px,#34343b,#17171a 50%,#08080a)}
-.a-play .quadro{background:url(img/fosco.webp),linear-gradient(180deg,#08080a,#17171a 45%,#111113)}
-.a-atlas .quadro{background:url(img/fosco.webp),radial-gradient(1000px 520px at 65% 40%,#34343a,#1f1f23 75%)}
-.corre{background:#050506;box-shadow:inset 0 1px 0 #ffffff14,inset 0 -1px 0 #ffffff14}
-.espiar{background:url(img/fosco.webp),radial-gradient(700px 420px at 50% 50%,#34343b,#131316)}
-.folha::before{background:linear-gradient(135deg,#1a1a1e,#08080a 60%)}
-.play,.atlas,.opiniao{background:url(img/fosco.webp),radial-gradient(1100px 520px at 60% 0,#1d1d21,#0e0e10 75%)}
-body .atlas{background:url(img/fosco.webp),radial-gradient(1100px 560px at 60% 0,#36363d,#1f1f23 75%)}body[data-vista=atlas-ia]{--fundo:#1f1f23}
-.no-topo[data-vista=atlas-ia] header,.no-topo[data-vista=noah-play] header,.no-topo[data-vista=opiniao] header,.no-topo[data-vista=sobre] header{background:#0b0b0d}
-.segredo p{color:#c9c9d1}.deriva{opacity:.05}
-footer{background:#050506;box-shadow:0 0 0 100vmax #050506,inset 0 1px 0 #ffffff14}
-.porta::before{background:linear-gradient(135deg,#17171a,#08080a 55%)}
+/* Fundos: cada parte num tom de preto; a luz azul fica só atrás da logo */
+.heroi{background:linear-gradient(#0a0a0a00 72%,#0a0a0a),radial-gradient(300px 260px at calc(100% - var(--lado) - 90px) 50%,#2f6bff30,#2f6bff00),radial-gradient(700px 480px at calc(100% - var(--lado) - 150px) 48%,#303030,#1a1a1a 50%,#0a0a0a)}
+.sobre{background:radial-gradient(260px 230px at calc(100% - var(--lado) - 190px) 190px,#2f6bff2b,#2f6bff00),radial-gradient(700px 460px at calc(100% - var(--lado) - 230px) 190px,#303030,#1a1a1a 50%,#0a0a0a)}
+.a-play .quadro{background:#111111}
+.a-atlas .quadro,body .atlas{background:#151515}body[data-vista=atlas-ia]{--fundo:#151515}
+.corre,footer{background:#050505}
+.espiar{background:#111111}
+.play,.opiniao{background:#0d0d0d}
+.folha::before{background:#111111}.porta::before{background:#0a0a0a}
+.no-topo[data-vista=atlas-ia] header,.no-topo[data-vista=noah-play] header,.no-topo[data-vista=opiniao] header,.no-topo[data-vista=sobre] header{background:#0b0b0b}
+.segredo p{color:#e6e6ea}.deriva{opacity:.05}
+footer{box-shadow:0 0 0 100vmax #050505}
 .no-topo[data-vista=inicio] header{background:none}
-@media(max-width:860px){
-  header nav{background:#0b0b0d;box-shadow:0 -1px 0 #ffffff1f}header nav [aria-current]{color:#fff}
-  .heroi{background:url(img/fosco.webp),radial-gradient(200px 180px at 56% 27%,#2f6bff30,#2f6bff00),radial-gradient(420px 380px at 50% 27%,#34343b,#17171a 50%,#08080a)}.sobre{background:url(img/fosco.webp),radial-gradient(420px 380px at 50% 78%,#34343b,#17171a 50%,#08080a)}
+@media(max-width:860px){header nav{background:#050505;box-shadow:0 -1px 0 #262626}header nav [aria-current]{color:#fff}
+  .heroi{background:radial-gradient(200px 180px at 56% 27%,#2f6bff30,#2f6bff00),radial-gradient(420px 380px at 50% 27%,#303030,#1a1a1a 50%,#0a0a0a)}.sobre{background:radial-gradient(420px 380px at 50% 78%,#303030,#1a1a1a 50%,#0a0a0a)}
 }
-@media(prefers-reduced-motion:reduce){.botao::after{display:none}}
-.tv-tela i{background:#101013}
