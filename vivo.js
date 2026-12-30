@@ -36,7 +36,7 @@ function som(tipo) {
   } catch {}
 }
 const guia = document.querySelector('.guia'), portas = document.querySelector('.portas');
-const [dir, esq] = portas.children, rolagem = {};
+const [dir, esq] = portas.children, [meiaD, meiaE] = portas.querySelectorAll('.meia'), rolagem = {};
 let onde = '', alvo = null, trocando = false;
 const separar = endereco => {
   const nome = endereco.replace(/^#/, '').replace('/', '-');
@@ -69,7 +69,7 @@ function mostrar({ vista, sub }, topo) {
 }
 // movimento das portas: longe (abertas), solto (destravadas) e zero (fechadas)
 const passos = () => { const d = (innerWidth + innerHeight) * .62, s = innerHeight * .07; return { longe: k => `translate(${-k * (s + d)}px,${k * (d - s)}px)`, solto: k => `translate(${-k * s}px,${-k * s}px)`, zero: () => 'translate(0,0)' }; };
-const mover = (quais, duration, easing) => Promise.all([[esq, 1], [dir, -1]].map(([e, k]) => e.animate(quais.map(q => ({ transform: passos()[q](k) })), { duration, easing, fill: 'both' }).finished));
+const mover = (quais, duration, easing) => Promise.all([[esq, 1], [dir, -1], [meiaE, 1], [meiaD, -1]].map(([e, k]) => e.animate(quais.map(q => ({ transform: passos()[q](k) })), { duration, easing, fill: 'both' }).finished));
 async function ir(destino, topo = true, foco = true) {
   const mesma = destino.vista.id === onde;
   const entrar = () => {
@@ -125,6 +125,7 @@ const contorno = [[0, 0], [92, 92], ...arco, [52, 148], [0, 200]];
 const pecas = [-1, 1].map(k => ({ k, cor: k < 0 ? 'esq' : 'dir', p: contorno.map(([x, y]) => k < 0 ? [x - 80, y - 100] : [80 - x, 100 - y]) }));
 const rgb = c => { const n = parseInt(c.trim().slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
 const tom = (c, f) => `rgb(${c.map((v, i) => Math.round(f < 0 ? v * (1 + f) - [20, 20, 26][i] * f : v + (255 - v) * f)).join()})`;
+let nasceu = Infinity;          // o balanço da logo começa quando a página abre, na mesma pose da logo do carregamento
 let aberto = false;             // vira true quando o carregamento abre as portas
 let saida = 0;                 // quanto a abertura já rolou, de 0 a 1: as peças se afastam
 const giro = { x: 0, y: 0 };   // inclinação pedida pelo mouse ou pelo aparelho, de -1 a 1
@@ -221,7 +222,7 @@ function simbolo(tela) {
   const poeira = Array.from({ length: parede ? 170 : 70 }, () => [Math.random(), Math.random(), Math.random(), Math.random()]);
   let W, H, cx, cy, e, cores, visivel = false, ultimo = 0, puxando = null, rodando = 0;
   let proximo = 0, sozinho = false;   // de tempos em tempos as metades se soltam e se encaixam sem ninguém tocar
-  let rx = 0, ry = 0, vx = 0, vy = 0, vao = parado.matches ? 0 : 70, vv = 0;
+  let rx = parede ? .05 : 0, ry = parede ? .14 : 0, vx = 0, vy = 0, vao = parado.matches || parede ? 0 : 70, vv = 0;
   const lerCores = () => { const s = getComputedStyle(document.documentElement); cores = Object.fromEntries(['abre', 'esq', 'dir', 'negra'].map(n => [n, rgb(s.getPropertyValue('--' + n))])); };
   function medir() {
     const r = area.getBoundingClientRect(), b = botao.getBoundingClientRect(), q = Math.min(devicePixelRatio || 1, 2);
@@ -236,7 +237,7 @@ function simbolo(tela) {
   }
   function desenhar(t) {
     if (!W) return;
-    const vida = parado.matches ? 0 : 1; if (pausado) t = 0; const a = -.34 + ry + Math.sin(t / 1900) * .3 * vida, b = .2 + rx + Math.sin(t / 2600) * .11 * vida;
+    const vida = parado.matches ? 0 : 1; t = pausado ? 0 : Math.max(0, t - nasceu); const a = -.34 + ry + Math.sin(t / 1900) * .3 * vida, b = .2 + rx + Math.sin(t / 2600) * .11 * vida;
     const sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b), F = 760;
     const girar = (x, y, z) => { const x1 = x * ca + z * sa, z1 = z * ca - x * sa; return [x1, y * cb - z1 * sb, z1 * cb + y * sb]; };
     const ver = (x, y, z) => { const [X, Y, Z] = girar(x, y, z), s = F / (F - Z); return [cx + X * s * e, cy + Y * s * e, Z]; };
@@ -445,11 +446,11 @@ setInterval(() => {
 
 /* ---------- Segurar para espiar; sem ninguém tocar, a porta também se abre sozinha ---------- */
 {
-  const caixa = document.querySelector('.espiar'), b = caixa.querySelector('.segurar'), [folhaD, folhaE] = caixa.querySelectorAll('.folha');
+  const caixa = document.querySelector('.espiar'), b = caixa.querySelector('.segurar'), [folhaD, folhaE] = caixa.querySelectorAll('.folha'), [metadeD, metadeE] = caixa.querySelectorAll('.meia');
   let quer = 0, abre = 0, vel = 0, quadro = 0, antes = 0, desde = 0, solta = 0;
   const pintar = () => {
     const d = (caixa.clientWidth + caixa.clientHeight) * .5 * Math.max(0, abre), s = caixa.clientHeight * .06 * Math.min(1, Math.max(0, abre) * 4);
-    folhaE.style.transform = `translate(${-s - d}px,${d - s}px)`; folhaD.style.transform = `translate(${s + d}px,${s - d}px)`;
+    metadeE.style.transform = folhaE.style.transform = `translate(${-s - d}px,${d - s}px)`; metadeD.style.transform = folhaD.style.transform = `translate(${s + d}px,${s - d}px)`;
   };
   const andar = t => {
     const dt = Math.min(.033, (t - antes) / 1000 || .016); antes = t;
@@ -490,16 +491,31 @@ setInterval(() => {
 mostrar(separar(location.hash), true);
 carga.partes.programa = 1;
 carga.fim.then(async () => {
-  const metades = [...portas.querySelectorAll('.meia')];
-  if (!parado.matches) {
-    await Promise.all(metades.map(m => { const de = getComputedStyle(m).transform; m.style.animation = 'none'; return m.animate([{ transform: de }, { transform: 'none' }], { duration: 170, easing: 'cubic-bezier(.6,0,.9,.6)', fill: 'both' }).finished; }));
-    await Promise.all(metades.map(m => m.animate([{ transform: 'none' }, { transform: 'scale(1.045)' }, { transform: 'none' }], { duration: 170, easing: 'ease-out' }).finished));
+  const metades = [meiaE, meiaD], palco = portas.querySelector('.palco'), luz = palco.querySelector('.luz'), anda = !parado.matches;
+  if (anda) { // as metades se encaixam: pegam impulso, batem e a luz azul abre atrás
+    await Promise.all(metades.map((m, i) => { const k = i ? 1 : -1, de = getComputedStyle(m).transform, h = palco.clientHeight || m.clientHeight; return m.animate([{ transform: de, easing: 'ease-out' }, { transform: `translate(${k * h * .15}px,${k * h * .12}px)`, offset: .45, easing: 'cubic-bezier(.7,0,.9,.6)' }, { transform: 'none' }], { duration: 330, fill: 'both' }).finished; }));
+    luz.style.animation = 'none'; luz.animate([{ opacity: .72, transform: 'scale(1)' }, { opacity: 1, transform: 'scale(1.3)', offset: .3 }, { opacity: .5, transform: 'scale(1.1)' }], { duration: 420, easing: 'ease-out', fill: 'both' });
+    await Promise.all(metades.map(m => m.animate([{ transform: 'none' }, { transform: 'scale(1.05)' }, { transform: 'none' }], { duration: 230, easing: 'ease-out' }).finished));
   }
-  portas.classList.remove('carregando'); portas.removeAttribute('role'); portas.removeAttribute('aria-label'); portas.setAttribute('aria-hidden', 'true');
-  aberto = true; for (const a of atos) if (cenas[a.dataset.ato]) { olho.unobserve(a); olho.observe(a); } dispatchEvent(new Event('noah:aberto')); esticar(document.getElementById(onde));
-  if (!parado.matches && !trocando) await mover(['zero', 'solto', 'longe'], 540, 'cubic-bezier(.45,0,.25,1)');
-  metades.forEach(m => m.getAnimations().forEach(x => x.cancel()));
-  if (!trocando) portas.hidden = true;
+  const casa = onde === 'inicio' && !trocando && scrollY < 40, alvoLogo = document.querySelector('.heroi .toque').getBoundingClientRect(), soltas = [];
+  nasceu = Infinity; if (anda && casa) document.documentElement.classList.add('chegando');
+  portas.removeAttribute('role'); portas.removeAttribute('aria-label'); portas.setAttribute('aria-hidden', 'true');
+  aberto = true; esticar(document.getElementById(onde));
+  if (anda && casa) { // no início, a logo do carregamento vai até o lugar dela e vira a principal
+    const h = meiaE.clientHeight / .993, r = palco.getBoundingClientRect(), opcoes = { duration: 620, easing: 'cubic-bezier(.6,0,.15,1)', fill: 'both' };
+    soltas.push(...[dir, esq].map(e => e.animate([{ opacity: 1 }, { opacity: 0 }], { ...opcoes, duration: 480 })), luz.animate([{ opacity: .5 }, { opacity: 0 }], opcoes));
+    soltas.push(palco.animate([{ transform: 'none' }, { transform: `translate(${alvoLogo.left + alvoLogo.width / 2 - r.left}px,${alvoLogo.top + alvoLogo.height / 2 - r.top}px) scale(${alvoLogo.height / h})` }], opcoes));
+    await soltas.at(-1).finished;
+    document.documentElement.classList.remove('chegando');
+    await palco.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }).finished.then(() => palco.getAnimations().forEach(x => soltas.push(x)));
+  }
+  portas.classList.remove('carregando');
+  nasceu = performance.now(); for (const a of atos) if (cenas[a.dataset.ato]) { olho.unobserve(a); olho.observe(a); } dispatchEvent(new Event('noah:aberto'));
+  if (anda && !casa && !trocando) { metades.forEach(m => m.getAnimations().forEach(x => x.cancel())); await mover(['zero', 'solto', 'longe'], 540, 'cubic-bezier(.45,0,.25,1)'); }
+  const livre = !trocando && !ir.vez;   // se alguém já trocou de aba, as portas são daquela troca
+  if (livre) metades.forEach(m => m.getAnimations().forEach(x => x.cancel()));
+  if (livre) portas.hidden = true;
+  [...soltas, ...luz.getAnimations()].forEach(x => x.cancel());
   // com a página aberta e a internet livre, adianta as telas das outras abas
   const rede = navigator.connection;
   if (!rede?.saveData && !/2g|3g/.test(rede?.effectiveType || '')) (self.requestIdleCallback || setTimeout)(() => { for (const f of document.querySelectorAll('.pilha source,.pilha img')) if (f.tagName === 'IMG' && !f.complete && !f.closest('[hidden]:is(figure)')) new Image().src = f.closest('picture').querySelector('source') && innerWidth <= 700 ? f.closest('picture').querySelector('source').srcset : f.src; });
@@ -511,7 +527,7 @@ for (const img of document.querySelectorAll('.pilha img')) {
   if (img.complete && img.naturalWidth) continue;
   const f = img.closest('figure');
   f.classList.add('espera');
-  f.insertAdjacentHTML('beforeend', '<svg class="pulsa" viewBox="0 0 160 200" aria-hidden="true"><use href="#n-esq"/><use href="#n-dir"/></svg>');
+  f.insertAdjacentHTML('beforeend', '<span class="marca pulsa" aria-hidden="true"><i class="meia esq"></i><i class="meia dir"></i></span>');
   const chegou = () => { f.classList.remove('espera'); setTimeout(() => f.querySelector('.pulsa')?.remove(), 600); };
   img.addEventListener('load', chegou, { once: true });
   img.addEventListener('error', chegou, { once: true });
