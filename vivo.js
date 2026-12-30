@@ -44,7 +44,7 @@ const separar = endereco => {
   return { vista, sub: vista.querySelector(`.painel[data-sub="${CSS.escape(s)}"]`) ? s : '' };
 };
 function moverGuia() {
-  const a = links.find(l => l.hasAttribute('aria-current')); if (!a) return;
+  const a = links.find(l => l.hasAttribute('aria-current')); guia.style.opacity = a ? 1 : 0; if (!a) return;
   guia.style.transform = `translateX(${a.offsetLeft}px)`; guia.style.width = a.offsetWidth + 'px';
 }
 const esticar = vista => { if (parado.matches) return; for (const t of vista.querySelectorAll('.estica')) { t.classList.remove('vai'); void t.offsetWidth; [...t.children].forEach((s, i) => s.style.setProperty('--n', i)); t.classList.add('vai'); } };
@@ -57,11 +57,12 @@ function mostrar({ vista, sub }, topo) {
   if (onde && outra) rolagem[onde] = scrollY;
   onde = vista.id; document.body.dataset.vista = onde;
   for (const v of vistas) v.hidden = v !== vista;
-  for (const l of links) l.dataset.aba === onde ? l.setAttribute('aria-current', 'page') : l.removeAttribute('aria-current');
+  for (const l of links) l.dataset.aba === (vista.dataset.grupo || onde) ? l.setAttribute('aria-current', 'page') : l.removeAttribute('aria-current');
   for (const p of vista.querySelectorAll('.painel')) p.hidden = p.dataset.sub !== sub;
-  for (const l of vista.querySelectorAll('.sub a')) separar(l.getAttribute('href')).sub === sub ? l.setAttribute('aria-current', 'true') : l.removeAttribute('aria-current');
-  document.title = onde === 'inicio' ? MARCA : `${links.find(l => l.dataset.aba === onde).textContent} | ${MARCA}`;
+  for (const l of vista.querySelectorAll('.sub:not(.trilha) a')) separar(l.getAttribute('href')).sub === sub ? l.setAttribute('aria-current', 'true') : l.removeAttribute('aria-current');
+  document.title = onde === 'inicio' ? MARCA : `${vista.dataset.nome} | ${MARCA}`;
   moverGuia();
+  { const t = vista.querySelector('.trilha'), a = t?.querySelector('[aria-current]'); if (a) t.scrollLeft = a.offsetLeft - t.clientWidth / 2 + a.offsetWidth / 2; }
   delete document.body.dataset.ato;
   if (outra) scrollTo({ top: topo ? 0 : rolagem[onde] || 0, behavior: 'instant' });
   noTopo(); dispatchEvent(new Event('noah:aba'));
@@ -75,7 +76,7 @@ async function ir(destino, topo = true, foco = true) {
     mostrar(destino, topo); if (!mesma) esticar(destino.vista);
     if (parado.matches) return;
     const v = destino.vista;
-    chegar(mesma ? [...v.querySelectorAll('.painel:not([hidden])')] : [...v.querySelectorAll('.cabeca,.sub,.painel:not([hidden]),.faixa.dupla>*')]);
+    chegar(mesma ? [...v.querySelectorAll('.painel:not([hidden])')] : [...v.querySelectorAll('.cabeca,.sub,.precos,.mini,.painel:not([hidden]),.faixa.dupla>*')]);
   };
   if (mesma || parado.matches) { entrar(); som('toque'); }
   else {
@@ -94,7 +95,7 @@ addEventListener('click', e => {
   const a = e.target.closest?.('a[href^="#"]');
   if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
   e.preventDefault();
-  const h = a.getAttribute('href'), d = separar(h), aqui = document.querySelector('.vista:not([hidden]) .sub [aria-current]')?.getAttribute('href') || '#' + onde;
+  const h = a.getAttribute('href'), d = separar(h), aqui = document.querySelector('.vista:not([hidden]) .sub:not(.trilha) [aria-current]')?.getAttribute('href') || '#' + onde;
   if (h === aqui) { scrollTo({ top: 0 }); return; }
   if (d.vista.id !== onde) rolagem[onde] = scrollY;
   try { history.pushState(null, '', h); } catch {}
@@ -405,7 +406,7 @@ const cenas = {
 let filme = 0, tempoAntes = 0;
 function rodarCenas(t) {
   filme = 0; if (quieto()) return;
-  const dt = Math.min(.05, (t - tempoAntes) / 1000 || 0); tempoAntes = t; let alguma = false;
+  const dt = limitar((t - tempoAntes) / 1000 || 0, 0, .05); tempoAntes = t; let alguma = false;
   if (largura !== innerWidth) medirAtos();
   for (const c of Object.values(cenas)) if (c.naTela) { alguma = true; if (c.valendo) c.T = (c.T || 0) + dt; c.pintar((c.T || 0) % c.dura, t / 1000, Math.floor((c.T || 0) / c.dura)); }
   if (alguma) filme = requestAnimationFrame(rodarCenas);

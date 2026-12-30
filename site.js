@@ -182,6 +182,33 @@ addEventListener('noah:passo', e => {
   }, 45);
 });
 
+/* ---------- Assinatura: quando a venda abrir, cole aqui o endereço da página de pagamento ---------- */
+const PAGAMENTO = '';
+for (const b of document.querySelectorAll('[data-assinar]')) b.onclick = () => { if (PAGAMENTO) location.href = PAGAMENTO; else $('assinar').showModal(); };
+$('assinar').addEventListener('click', e => { if (e.target === $('assinar') || e.target.closest('[data-fechar],a')) $('assinar').close(); });
+if (PAGAMENTO) $('aviso-venda').hidden = true;
+
+/* ---------- Noah Foco e Noah Notas: exemplos para testar as abas de sistemas ---------- */
+{
+  let total = 25 * 60, resta = total, fim = 0, conta = 0;
+  const pintar = () => { $('foco-tempo').textContent = `${String(Math.floor(resta / 60)).padStart(2, '0')}:${String(resta % 60).padStart(2, '0')}`; $('foco-barra').style.transform = `scaleX(${1 - resta / total})`; $('foco-ir').textContent = conta ? 'Pausar' : resta === 0 ? 'Começar de novo' : resta < total ? 'Continuar' : 'Começar'; };
+  const parar = () => { clearInterval(conta); conta = 0; };
+  const andar = () => { resta = Math.max(0, Math.ceil((fim - Date.now()) / 1000)); if (!resta) { parar(); tocar('confirmar'); } pintar(); };
+  $('foco-ir').onclick = () => { if (conta) { andar(); parar(); } else { if (!resta) resta = total; fim = Date.now() + resta * 1000; conta = setInterval(andar, 250); } pintar(); };
+  $('foco-zerar').onclick = () => { parar(); resta = total; pintar(); };
+  for (const b of $('foco-modos').children) b.onclick = () => { parar(); resta = total = b.dataset.min * 60; for (const x of $('foco-modos').children) x.setAttribute('aria-pressed', x === b); pintar(); };
+
+  let notas; try { notas = JSON.parse(ler('noah-notas')); } catch {}
+  if (!Array.isArray(notas)) notas = ['Testar o Noah Play na TV'];
+  const listar = aviso => {
+    $('notas-lista').replaceChildren(...notas.map((t, i) => { const b = el('button', { type: 'button', textContent: 'Apagar', onclick: () => { notas.splice(i, 1); listar('Nota apagada.'); $('nota-texto').focus({ preventScroll: true }); } }); b.setAttribute('aria-label', 'Apagar a nota: ' + t); return el('li', {}, el('span', { textContent: t }), b); }));
+    $('notas-aviso').textContent = aviso || (notas.length ? '' : 'Nenhuma nota ainda. Escreva a primeira acima.');
+    if (aviso) guardar('noah-notas', JSON.stringify(notas));
+  };
+  $('notas-nova').onsubmit = e => { e.preventDefault(); const t = $('nota-texto').value.trim(); if (!t) return $('nota-texto').focus(); notas.unshift(t); $('nota-texto').value = ''; listar('Nota guardada neste navegador.'); };
+  listar();
+}
+
 /* ---------- Opinião: monta a mensagem para o GitHub ---------- */
 const nomes = { NoahPlay: 'Noah Play', 'Atlas-ia': 'Atlas IA' };
 const recado = () => { const f = new FormData($('recado')); return { repo: f.get('prog'), titulo: `${f.get('tipo')}: ${nomes[f.get('prog')]}`, texto: $('msg').value.trim() }; };
