@@ -104,16 +104,8 @@ addEventListener('click', e => {
 history.scrollRestoration = 'manual';
 addEventListener('popstate', () => ir(separar(location.hash), false));
 addEventListener('hashchange', () => { const d = separar(location.hash); if (d.vista.id !== onde && !trocando) ir(d); });
-// O topo sai do caminho ao descer e volta assim que a pessoa sobe um pouco.
-let alturaAntes = scrollY;
-const noTopo = () => {
-  const y = scrollY, d = y - alturaAntes;
-  document.body.classList.toggle('no-topo', y < 30);
-  if (y < 200 || Math.abs(d) > innerHeight) document.body.classList.remove('desceu');
-  else if (Math.abs(d) < 6) return;
-  else document.body.classList.toggle('desceu', d > 0);
-  alturaAntes = y;
-};
+// A barra do topo fica sempre presa; só muda de fundo quando a página desce.
+const noTopo = () => document.body.classList.toggle('no-topo', scrollY < 30);
 addEventListener('scroll', noTopo, { passive: true });
 addEventListener('resize', moverGuia); addEventListener('noah:fonte', moverGuia);
 
@@ -360,31 +352,20 @@ if (!parado.matches) {
 }
 /* ---------- Atos do início: cada cena roda sozinha, em ciclo, enquanto está na tela ---------- */
 const atos = [...document.querySelectorAll('[data-ato]')], heroi = document.querySelector('.heroi'), fala = heroi.querySelector('.fala');
-// de onde cada capa vem: x e y em larguras e alturas da tela, profundidade e giro
-const origem = [[-1.150, -.9, 380, -28], [.1, -1.3, 260, 14], [1.050, -.8, 420, 24], [-1.350, .1, 180, 18], [.35, .5, 520, -12], [1.250, .15, 240, -20], [-.9, 1.050, 440, -16], [-.1, 1.350, 300, 22], [1.100, .95, 360, 12]];
 const suave = t => 1 - (1 - t) ** 3, faixa = (T, de, dura) => limitar((T - de) / dura, 0, 1);
-let largura = 0, pecasPlay = [], cartas = [];
+let largura = 0, cartas = [];
 const pedido1 = document.querySelector('.pedido'), pedidos = [pedido1.textContent, 'Planejar a festa junina', 'Montar um plano de aula'];
 function medirAtos() {
   largura = innerWidth;
-  pecasPlay = [...document.querySelectorAll('.tv-tela')].filter(t => t.offsetWidth).map(t => ({ t, w: t.offsetWidth, h: t.offsetHeight, b: [...t.querySelectorAll('b')] }));
   const p = pedido1;
   cartas = [...document.querySelectorAll('.cartas li')].map(e => ({ e, x: p.offsetLeft + p.offsetWidth / 2 - e.offsetLeft - e.offsetWidth / 2, y: p.offsetTop + p.offsetHeight / 2 - e.offsetTop - e.offsetHeight / 2 }));
 }
 const cenas = {
-  // as capas voam para a estante, a seleção passeia por elas e tudo se solta de novo
-  play: { dura: 10.6, foco: -1, pintar(T, t) {
-    for (const { t: tv, w, h, b } of pecasPlay) {
-      const meio = 1 - suave(faixa(T, .2, 2.4)) + faixa(T, 9.3, 1.3) ** 3;
-      tv.style.transform = `rotateX(${meio * 20 + Math.sin(t * .7) * 3}deg) rotateY(${meio * -10 + Math.sin(t * .5) * 6}deg)`;
-      const anda = (T - 3.2) / .62, foco = T > 3.2 && T < 9 ? [0, 1, 2, 5, 4, 3, 6, 7, 8][Math.floor(anda) % 9] : -1, alto = foco < 0 ? 0 : Math.sin(anda % 1 * Math.PI);
-      if (foco !== this.foco || tv !== this.tv) { this.foco = foco; this.tv = tv; b.forEach((e, i) => e.classList.toggle('foco', i === foco)); }
-      b.forEach((e, i) => {
-        const q = T < 9.3 ? 1 - suave(faixa(T, .2 + i * .11, 1.7)) : faixa(T, 9.3 + i * .05, 1.1) ** 3, [x, y, z, g] = origem[i];
-        e.style.transform = q ? `translate3d(${x * w * .62 * q + Math.sin(t * 1.6 + i) * 9 * q}px,${y * h * .72 * q + Math.cos(t * 1.3 + i * 2) * 9 * q}px,${z * q}px) rotate(${g * q}deg)` : i === foco ? `translateZ(${alto * 46}px) scale(${1 + alto * .07})` : 'none';
-      });
-    }
-  } },
+  // apresentação do Noah Play: cenas, textos e tempos ficam em filme.js
+  play: criarFilme(document.querySelector('.a-play'), (f, n) => {
+    f.T = quieto() ? f.meio(n) : f.inicio[n]; som('toque');
+    if (quieto()) f.pintar(f.T); else { f.valendo = true; ligarCenas(); }
+  }),
   // o pedido é escrito, vira oito cartas, cada IA trabalha na sua vez e as cartas voltam
   atlas: { dura: 11.4, texto: -1, letras: -1, foco: -1, pintar(T, t, volta) {
     const n = volta % pedidos.length, frase = pedidos[n], letras = Math.round(frase.length * faixa(T, .1, 1.1));
@@ -416,10 +397,10 @@ const ligarCenas = () => { if (!filme && !quieto()) { tempoAntes = performance.n
 const olho = new IntersectionObserver(es => { for (const e of es) {
   const c = cenas[e.target.dataset.ato]; c.naTela = e.isIntersecting;
   if (e.intersectionRatio > .3 && aberto) c.valendo = true;      // começa quando dá para ver
-  if (!e.isIntersecting) { c.valendo = false; c.T = Math.floor((c.T || 0) / c.dura) * c.dura; }
+  if (!e.isIntersecting) { c.valendo = false; if (c !== cenas.play) c.T = Math.floor((c.T || 0) / c.dura) * c.dura; }
 } ligarCenas(); }, { threshold: [0, .15, .32, .6, .9] });
 for (const a of atos) if (cenas[a.dataset.ato]) olho.observe(a);
-document.addEventListener('visibilitychange', ligarCenas); addEventListener('noah:pausa', () => { if (pausado) { cenas.play.pintar(9.2, 0); cenas.atlas.pintar(9.7, 0, 0); } ligarCenas(); });
+document.addEventListener('visibilitychange', ligarCenas); addEventListener('noah:pausa', () => { if (pausado) { cenas.atlas.pintar(9.7, 0, 0); } ligarCenas(); });
 
 function encenar() {
   if (onde !== 'inicio') return;
@@ -488,10 +469,26 @@ setInterval(() => {
   b.onclick = () => { pausado = !pausado; try { localStorage.setItem('noah-parado', pausado ? 'sim' : 'nao'); } catch {} mostrarPausa(); dispatchEvent(new Event('noah:pausa')); };
 }
 /* ---------- Começo: a logo termina de se pintar, as metades batem e a página abre ---------- */
-mostrar(separar(location.hash), true);
+// Página recarregada (F5) ou atualizada por uma versão nova: volta para a mesma aba e a mesma altura.
+// claude.hot só existe quando o site é visto dentro do Claude; lá a versão nova entra sem repetir o carregamento.
+const quente = window.claude?.hot, lugar = () => ({ aba: '#' + onde + (document.querySelector('.vista:not([hidden]) .painel:not([hidden])')?.dataset.sub ? '-' + document.querySelector('.vista:not([hidden]) .painel:not([hidden])').dataset.sub : ''), y: Math.round(scrollY) });
+let volta = null, atualizada = false;
+try { volta = quente?.data?.aba ? quente.data : null; atualizada = !!volta; } catch {}
+try { if (!volta && performance.getEntriesByType('navigation')[0]?.type === 'reload') volta = JSON.parse(sessionStorage.getItem('noah-lugar')); } catch {}
+window.lugarAgora = lugar;   // o guardador dos campos, no fim do index.html, leva isto junto
+try { quente?.snapshot(lugar); } catch {}
+addEventListener('pagehide', () => { try { sessionStorage.setItem('noah-lugar', JSON.stringify(lugar())); } catch {} });
+const aplicar = () => {
+  mostrar(separar(volta?.aba || location.hash), true);
+  // as imagens têm tamanho reservado, então a altura já é a certa
+  if (volta?.y) { const descer = () => scrollTo({ top: volta.y, behavior: 'instant' }); descer(); requestAnimationFrame(descer); }
+  if (atualizada) portas.style.visibility = 'hidden';
+};
+aplicar();
+try { quente?.ready?.(d => { if (!volta && d?.aba) { volta = d; atualizada = !aberto; aplicar(); } }); } catch {}
 carga.partes.programa = 1;
 carga.fim.then(async () => {
-  const metades = [meiaE, meiaD], palco = portas.querySelector('.palco'), luz = palco.querySelector('.luz'), anda = !parado.matches;
+  const metades = [meiaE, meiaD], palco = portas.querySelector('.palco'), luz = palco.querySelector('.luz'), anda = !parado.matches && !atualizada;
   if (anda) { // as metades se encaixam: pegam impulso, batem e a luz azul abre atrás
     await Promise.all(metades.map((m, i) => { const k = i ? 1 : -1, de = getComputedStyle(m).transform, h = palco.clientHeight || m.clientHeight; return m.animate([{ transform: de, easing: 'ease-out' }, { transform: `translate(${k * h * .15}px,${k * h * .12}px)`, offset: .45, easing: 'cubic-bezier(.7,0,.9,.6)' }, { transform: 'none' }], { duration: 330, fill: 'both' }).finished; }));
     luz.style.animation = 'none'; luz.animate([{ opacity: .72, transform: 'scale(1)' }, { opacity: 1, transform: 'scale(1.3)', offset: .3 }, { opacity: .5, transform: 'scale(1.1)' }], { duration: 420, easing: 'ease-out', fill: 'both' });
@@ -515,6 +512,7 @@ carga.fim.then(async () => {
   const livre = !trocando && !ir.vez;   // se alguém já trocou de aba, as portas são daquela troca
   if (livre) metades.forEach(m => m.getAnimations().forEach(x => x.cancel()));
   if (livre) portas.hidden = true;
+  portas.style.visibility = '';
   [...soltas, ...luz.getAnimations()].forEach(x => x.cancel());
   // com a página aberta e a internet livre, adianta as telas das outras abas
   const rede = navigator.connection;
