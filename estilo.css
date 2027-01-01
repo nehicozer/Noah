@@ -554,6 +554,7 @@ body:not(.no-topo) header::before{opacity:1}
 .tecla{position:absolute;left:50%;bottom:16px;z-index:5;min-width:46px;height:46px;padding:0 15px;display:grid;place-items:center;border-radius:999px;background:var(--piano);box-shadow:inset 0 0 0 1.500px #8a8a8a,0 10px 26px #000c;color:#fff;font-size:18px;font-weight:700;white-space:nowrap;pointer-events:none}
 .controle-filme{display:flex;align-items:center;gap:8px;margin-top:20px}
 .controle-filme>button{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--piano);box-shadow:inset 0 0 0 1px #545454;cursor:pointer}.controle-filme>button svg{width:18px;height:18px}
+.toca-segue,.pausado .toca-pausa{display:none}.pausado .toca-segue{display:inline}
 .trechos{flex:1;display:flex;gap:5px}
 .trechos button{flex:1;min-width:0;height:44px;padding:0;border:0;background:none;cursor:pointer;display:grid;align-items:center}
 .trechos button::before{content:"";grid-area:1/1;height:4px;border-radius:4px;background:#333;transition:background .2s}.trechos button:hover::before{background:#666}
@@ -579,3 +580,5 @@ body:not(.no-topo) header::before{opacity:1}
 }
 @media(orientation:landscape) and (max-height:500px){.a-play .quadro{height:auto;align-content:start}.palco-filme{aspect-ratio:16/9}.filme-legenda{min-height:0}}
 .pausado .entra{animation:none}
+/* Com "efeitos de animação" desligado no aparelho, as telas passam sozinhas uma a uma, só com uma troca suave */
+@media(prefers-reduced-motion:reduce){.mundo>img{transition:opacity .45s!important}}

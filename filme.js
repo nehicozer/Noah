@@ -149,6 +149,8 @@ function criarFilme(raiz, aoPular) {
       if (c.q[0][1] === 'tarefa') { const e = tela('pc', 'tarefa'), l = Math.floor(parte(t, 1.8, 6.4) * 100); if (l !== film.escrito) { film.escrito = l; e.style.setProperty('--escreve', l / 100); } }
       apertar(c, t);
     },
+    // paradas da apresentação em fotos: uma por tela, mais os momentos do fio e da TV
+    fotos: CENAS.flatMap((c, i) => (i === CENAS.length - 2 ? [1.9, 4.9, 8.4, 9.6, 12] : i === CENAS.length - 1 ? [4, 8.8] : i === 4 ? [2.4] : c.q.map((q, k) => (c.q[k + 1]?.[0] ?? c.d) - .35)).map(t => inicio[i] + t)),
     cena: () => Math.max(0, cenaAtual), meio: n => inicio[n] + CENAS[n].d * .62, inicio
   };
   const pular = n => aoPular(film, (n + CENAS.length) % CENAS.length);

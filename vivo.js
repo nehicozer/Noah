@@ -324,7 +324,7 @@ for (const mostra of document.querySelectorAll('.mostra')) {
   legenda.setAttribute('aria-live', 'off');
   mostra.addEventListener('pointerdown', () => { espera = performance.now() + 12000; legenda.removeAttribute('aria-live'); });
   mostra.addEventListener('focusin', () => { espera = performance.now() + 12000; legenda.removeAttribute('aria-live'); });
-  setInterval(() => { if (!quieto() && performance.now() > espera && visivel(pilha) && !pilha.querySelector('.espera:not([hidden])')) usar(frente + 1); }, 3400);
+  setInterval(() => { if (!pausado && !document.hidden && performance.now() > espera && visivel(pilha) && !pilha.querySelector('.espera:not([hidden])')) usar(frente + 1); }, 3400);
   pilha.onpointerdown = e => { inicio = e.clientX; };
   pilha.onpointerup = e => {
     if (inicio === null) return; som('toque');
@@ -394,6 +394,8 @@ function rodarCenas(t) {
   if (alguma) filme = requestAnimationFrame(rodarCenas);
 }
 const ligarCenas = () => { if (!filme && !quieto()) { tempoAntes = performance.now(); filme = requestAnimationFrame(rodarCenas); } };
+// aparelho com os efeitos de animação desligados: as telas passam sozinhas, como fotos
+if (parado.matches) setInterval(() => { const f = cenas.play; if (pausado || document.hidden || !aberto || !f.naTela) return; f.T = f.fotos.find(x => x > f.ultimo + .01) ?? f.fotos[0]; f.pintar(f.T); }, 2400);
 const olho = new IntersectionObserver(es => { for (const e of es) {
   const c = cenas[e.target.dataset.ato]; c.naTela = e.isIntersecting;
   if (e.intersectionRatio > .3 && aberto) c.valendo = true;      // começa quando dá para ver
@@ -464,7 +466,7 @@ setInterval(() => {
     for (const [id, alvo] of [['tela', 'grade'], ['mesa', 'roteador']]) if (visivel(document.getElementById(alvo))) dispatchEvent(new CustomEvent('noah:passo', { detail: id }));
   }, 1000);
   const b = document.getElementById('pausar');
-  const mostrarPausa = () => { document.body.classList.toggle('pausado', pausado); b.textContent = pausado ? 'Ligar as animações' : 'Pausar as animações'; };
+  const mostrarPausa = () => { document.body.classList.toggle('pausado', pausado); b.textContent = pausado ? 'Ligar as animações' : 'Pausar as animações'; const f = document.querySelector('.filme-toca'); f.setAttribute('aria-label', b.textContent); f.onclick = () => b.click(); };
   b.hidden = parado.matches; mostrarPausa();
   b.onclick = () => { pausado = !pausado; try { localStorage.setItem('noah-parado', pausado ? 'sim' : 'nao'); } catch {} mostrarPausa(); dispatchEvent(new Event('noah:pausa')); };
 }
