@@ -109,6 +109,24 @@ const noTopo = () => document.body.classList.toggle('no-topo', scrollY < 30);
 addEventListener('scroll', noTopo, { passive: true });
 addEventListener('resize', moverGuia); addEventListener('noah:fonte', moverGuia);
 
+/* ---------- Modo escuro e modo claro: fica guardado no aparelho ---------- */
+{
+  const raiz = document.documentElement, b = document.getElementById('modo'), cor = document.querySelector('meta[name=theme-color]');
+  const mostrarModo = () => { const claro = raiz.dataset.modo === 'claro'; b.setAttribute('aria-label', claro ? 'Usar o modo escuro' : 'Usar o modo claro'); cor.content = claro ? '#f3f3f4' : '#0a0a0a'; };
+  const trocar = () => { if (raiz.dataset.modo === 'claro') delete raiz.dataset.modo; else raiz.dataset.modo = 'claro'; try { localStorage.setItem('noah-modo', raiz.dataset.modo || 'escuro'); } catch {} mostrarModo(); };
+  b.onclick = async () => {
+    som('tela');
+    if (!document.startViewTransition || quieto()) return trocar();
+    // carrega a seda do outro modo antes, para o círculo não abrir vazio
+    const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, raio = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const seda = new Image(); seda.src = `img/seda-${raiz.dataset.modo === 'claro' ? 'escura' : 'clara'}.webp`; await Promise.race([seda.decode().catch(() => {}), new Promise(f => setTimeout(f, 300))]);
+    raiz.classList.add('trocando-modo'); const v = document.startViewTransition(trocar);
+    v.ready.then(() => raiz.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${raio}px at ${x}px ${y}px)`] }, { duration: 650, easing: 'cubic-bezier(.5,0,.2,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+    v.finished.finally(() => raiz.classList.remove('trocando-modo'));
+  };
+  mostrarModo();
+}
+
 /* ---------- Símbolo com volume ----------
    Desenha as duas peças com lateral, luz e sombra. Puxar separa; soltar encaixa. */
 const arco = [0, 1, 2, 3, 4, 5, 6].map(i => { const a = -Math.PI / 2 - i * Math.PI / 12; return [74 + 22 * Math.cos(a), 114 + 22 * Math.sin(a)]; });
@@ -172,14 +190,14 @@ function motorDaLogo(tela) {
         :cor*luz*sombra*mix(mix(1.,.62,fundo),mix(1.06,.92,smoothstep(-110.,110.,q.y)),frente)+estudio(r)*(fr*.6+.05*(1.-frente))*mix(.5,1.,sombra);
       c=pow(clamp(c,0.,1.),vec3(1./2.2));
       c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;gl_FragColor=vec4(c,1.);}`;
-  const chao = comum + `varying vec2 q;void main(){vec2 p=q-vec2(24.,32.);float d=min(peca(p),peca(-p));
-      float a=.5*(1.-smoothstep(-20.,34.,d))+.12*(1.-smoothstep(0.,80.,d));gl_FragColor=vec4(vec3(0.)*a,a);}`;
+  const chao = comum + `varying vec2 q;uniform float forca;void main(){vec2 p=q-vec2(24.,32.);float d=min(peca(p),peca(-p));
+      float a=.5*(1.-smoothstep(-20.,34.,d))+.12*(1.-smoothstep(0.,80.,d));a*=forca;gl_FragColor=vec4(vec3(0.)*a,a);}`;
   const programa = f => {
     const p = gl.createProgram();
     for (const [tipo, fonte] of [[gl.VERTEX_SHADER, vertice], [gl.FRAGMENT_SHADER, f]]) { const x = gl.createShader(tipo); gl.shaderSource(x, fonte); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS) && !gl.isContextLost()) console.warn(gl.getShaderInfoLog(x)); gl.attachShader(p, x); }
     gl.bindAttribLocation(p, 0, 'pos'); gl.bindAttribLocation(p, 1, 'nor'); gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return null;
-    return { p, u: Object.fromEntries(['gira', 'escala', 'lado', 'vao', 'cor', 'metal'].map(n => [n, gl.getUniformLocation(p, n)])) };
+    return { p, u: Object.fromEntries(['gira', 'escala', 'lado', 'vao', 'cor', 'metal', 'forca'].map(n => [n, gl.getUniformLocation(p, n)])) };
   };
   const pPeca = programa(peca), pChao = programa(chao);
   if (!pPeca || !pChao) return null;
@@ -192,11 +210,11 @@ function motorDaLogo(tela) {
   const linear = c => c.map(v => Math.pow(v / 255, 2.2)), total = malha.length / 6;
   return {
     vivo: () => !gl.isContextLost(),
-    desenhar(sa, ca, sb, cb, vao, e, larg, alt, cores) {
+    desenhar(sa, ca, sb, cb, vao, e, larg, alt, cores, sombra) {
       gl.viewport(0, 0, tela.width, tela.height); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       const m = [ca, sa * sb, -sa * cb, 0, cb, sb, sa, -ca * sb, ca * cb], esc = [e * 2 / larg, e * 2 / alt];
       const usar = (x, lado) => { gl.useProgram(x.p); gl.uniformMatrix3fv(x.u.gira, false, m); gl.uniform2fv(x.u.escala, esc); gl.uniform1f(x.u.vao, vao); gl.uniform1f(x.u.lado, lado); };
-      gl.disable(gl.DEPTH_TEST); usar(pChao, 2); gl.drawArrays(gl.TRIANGLES, total, 6);
+      gl.disable(gl.DEPTH_TEST); usar(pChao, 2); gl.uniform1f(pChao.u.forca, sombra); gl.drawArrays(gl.TRIANGLES, total, 6);
       gl.enable(gl.DEPTH_TEST);
       // a malha é a metade esquerda; girada meia volta, vira a direita
       for (const [giroPeca, cor] of [[1, cores.negra], [-1, cores.dir]]) { usar(pPeca, giroPeca); gl.uniform1f(pPeca.u.metal, giroPeca > 0 ? 1 : 0); gl.uniform3fv(pPeca.u.cor, linear(cor)); gl.drawArrays(gl.TRIANGLES, 0, total); }
@@ -212,10 +230,10 @@ function simbolo(tela) {
   const preparar = () => { if (preparada) return; preparada = true; try { motor = motorDaLogo(nitida); } catch {} if (motor) { tela.after(nitida); medir(); } };
   nitida.addEventListener('webglcontextlost', () => { motor = null; nitida.remove(); desenhar(performance.now()); });
   const poeira = Array.from({ length: parede ? 170 : 70 }, () => [Math.random(), Math.random(), Math.random(), Math.random()]);
-  let W, H, cx, cy, e, cores, visivel = false, ultimo = 0, puxando = null, rodando = 0;
+  let corPo = '#eef0f6', sombraLogo = 1, W, H, cx, cy, e, cores, visivel = false, ultimo = 0, puxando = null, rodando = 0;
   let proximo = 0, sozinho = false;   // de tempos em tempos as metades se soltam e se encaixam sem ninguém tocar
   let rx = parede ? .05 : 0, ry = parede ? .14 : 0, vx = 0, vy = 0, vao = parado.matches || parede ? 0 : 70, vv = 0;
-  const lerCores = () => { const s = getComputedStyle(document.documentElement); cores = Object.fromEntries(['abre', 'esq', 'dir', 'negra'].map(n => [n, rgb(s.getPropertyValue('--' + n))])); };
+  const lerCores = () => { const s = getComputedStyle(document.documentElement); cores = Object.fromEntries(['abre', 'esq', 'dir', 'negra', 'po'].map(n => [n, rgb(s.getPropertyValue('--' + n))])); corPo = `rgb(${cores.po})`; sombraLogo = +s.getPropertyValue('--sombra-logo') || 1; };
   function medir() {
     const r = area.getBoundingClientRect(), b = botao.getBoundingClientRect(), q = Math.min(devicePixelRatio || 1, 2);
     if (!r.width) return;
@@ -237,12 +255,12 @@ function simbolo(tela) {
     c.clearRect(0, 0, W, H);
     for (const [x, y, z, v] of poeira) { // glitter solto no ar: some e brilha
       const pisca = vida ? Math.pow(.5 + .5 * Math.sin(t / 1000 * (.5 + v) + x * 50), 6) : .35, tam = .5 + z * 1.1;
-      c.globalAlpha = pisca * (.25 + z * .65); c.fillStyle = '#eef0f6';
+      c.globalAlpha = pisca * (.25 + z * .65); c.fillStyle = corPo;
       c.fillRect((x + ry * z * .05 + 1) % 1 * W, (y - t / 1e5 * (.4 + z) % 1 + 1) % 1 * H, tam, tam);
     }
     c.globalAlpha = 1;
     const g = Math.max(0, vao) + (1 + Math.sin(t / 1700)) * 1.4 * vida, fundo = FUNDO;
-    if (motor) return motor.desenhar(sa, ca, sb, cb, g, e, nitida.width / nitidez, nitida.height / nitidez, cores);
+    if (motor) return motor.desenhar(sa, ca, sb, cb, g, e, nitida.width / nitidez, nitida.height / nitidez, cores, sombraLogo);
     const partes = pecas.map(m => ({ ...m, p: m.p.map(([x, y]) => [x + m.k * g, y + m.k * g]) }));
     c.fillStyle = 'rgba(0,0,0,.26)'; c.beginPath();
     for (const m of partes) m.p.forEach(([x, y], i) => { const q = ver(x + 26, y + 34, -96); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); });
@@ -301,7 +319,7 @@ function simbolo(tela) {
   new IntersectionObserver(es => { visivel = es.at(-1).isIntersecting; if (visivel) preparar(); acordar(); }).observe(area);
   document.addEventListener('visibilitychange', acordar); addEventListener('noah:aberto', acordar);
   new ResizeObserver(medir).observe(area);
-  new MutationObserver(() => { lerCores(); desenhar(performance.now()); }).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+  new MutationObserver(() => { lerCores(); desenhar(performance.now()); }).observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-modo'] });
   lerCores(); medir();
 }
 document.querySelectorAll('.cena').forEach(simbolo);
